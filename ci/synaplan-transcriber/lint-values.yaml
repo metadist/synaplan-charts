@@ -1,0 +1,6 @@
+# Jitsi mode, with the values CI renders and validates.
+mode: jitsi
+synaplan:
+  url: https://synaplan.example.com
+secrets:
+  transcriberSecret: lint-transcriber-secret

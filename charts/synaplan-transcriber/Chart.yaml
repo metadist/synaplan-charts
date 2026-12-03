@@ -1,0 +1,22 @@
+apiVersion: v2
+name: synaplan-transcriber
+description: Synaplan's meeting subtitles and notes for an existing Jitsi or OpenTalk, installed next to the meeting app
+type: application
+version: 0.1.0
+# The image follows Synaplan's major version. Pin image.tag to the version of
+# the Synaplan you connect to.
+appVersion: "6"
+keywords:
+  - synaplan
+  - jitsi
+  - opentalk
+  - transcription
+  - subtitles
+  - meeting-notes
+maintainers:
+  - name: metadist
+    email: info@metadist.de
+    url: https://github.com/metadist
+sources:
+  - https://github.com/metadist/synaplan-charts
+  - https://github.com/metadist/synaplan/tree/main/sidecars/synaplan-transcriber

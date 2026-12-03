@@ -1,0 +1,97 @@
+# Synaplan's meeting notes for Jitsi installed with jitsi-helm
+# (https://github.com/jitsi-contrib/jitsi-helm, chart jitsi-meet 3.14 or newer).
+#
+# 1. Install the subtitles service into Jitsi's namespace:
+#
+#      helm install synaplan-transcriber oci://ghcr.io/metadist/synaplan-charts/synaplan-transcriber \
+#        -n jitsi --set synaplan.url=https://synaplan.example.com \
+#        --set secrets.transcriberSecret=<Synaplan's "Shared secret with the transcriber">
+#
+# 2. Copy this file, replace every example.com address, and check the names.
+#    The release "synaplan-transcriber" in the namespace "jitsi" makes the
+#    Service synaplan-transcriber.jitsi.svc and the Secrets
+#    synaplan-transcriber-prosody and synaplan-transcriber-jicofo. A Jitsi
+#    release named "jitsi" has the Prosody Service jitsi-jitsi-meet-prosody
+#    (kubectl -n jitsi get svc | grep prosody).
+#
+# 3. Add it to Jitsi's release:
+#
+#      helm upgrade jitsi jitsi/jitsi-meet -n jitsi -f your-values.yaml -f jitsi-helm-values.yaml
+#
+# Keep opusTranscriberProxy off: it uses the same Jicofo setting.
+
+web:
+  custom:
+    configs:
+      # Loads the Meeting notes button from Synaplan. Jitsi's mobile apps
+      # read config.js too and have no document: they skip it.
+      _custom_config_js: |
+        ;(function () {
+          if (typeof document === 'undefined' || !document.head) return
+          var s = document.createElement('script')
+          s.src = 'https://synaplan.example.com/api/v1/plugins/synascriber/assets/jitsi/loader.js'
+          s.setAttribute('data-synaplan', 'https://synaplan.example.com')
+          s.setAttribute('data-issuer', 'https://id.example.com/realms/main')
+          s.setAttribute('data-client-id', 'synascriber')
+          document.head.appendChild(s)
+        })()
+  # Only when Synaplan runs outside this cluster: Synaplan then reaches the
+  # Prosody module at https://<your-jitsi>/synascriber/. Every route there but
+  # /synascriber/health needs the "Shared secret with Jitsi". Remove this list otherwise.
+  extraFiles:
+    - path: /config/nginx-custom/synaplan-meeting-notes.conf
+      content: |
+        location ^~ /synascriber/ {
+            # allow 203.0.113.10;   # Synaplan's outgoing address
+            # deny all;
+            proxy_set_header X-Forwarded-For $remote_addr;
+            proxy_pass http://jitsi-jitsi-meet-prosody.jitsi.svc:5280/synascriber/;
+        }
+
+prosody:
+  extraEnvs:
+    # Add synascriber to the list when you already load modules here.
+    XMPP_MODULES: synascriber
+  extraEnvFrom:
+    - secretRef:
+        name: synaplan-transcriber-prosody
+  # The module comes from the subtitles image, so it always matches it.
+  extraInitContainers:
+    - name: synaplan-module
+      image: ghcr.io/metadist/synaplan-transcriber:6
+      command: ["sh", "-c", "cp /app/prosody/mod_synascriber.lua /synaplan/"]
+      volumeMounts:
+        - name: synaplan-module
+          mountPath: /synaplan
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        runAsNonRoot: true
+        runAsUser: 1000
+        capabilities:
+          drop: ["ALL"]
+  extraVolumes:
+    - name: synaplan-module
+      emptyDir: {}
+  extraVolumeMounts:
+    - name: synaplan-module
+      mountPath: /prosody-plugins-custom/mod_synascriber.lua
+      subPath: mod_synascriber.lua
+      readOnly: true
+
+jicofo:
+  extraEnvFrom:
+    - secretRef:
+        name: synaplan-transcriber-jicofo
+  custom:
+    configs:
+      # The bridge streams each speaker to the subtitles service.
+      _custom_jicofo_conf: |
+        jicofo {
+          transcription {
+            url-template = "ws://synaplan-transcriber.jitsi.svc:8095/transcribe?sessionId={{MEETING_ID}}"
+            http-headers {
+              "Authorization" = "Bearer "${?SYNASCRIBER_TRANSCRIBER_TOKEN}
+            }
+          }
+        }

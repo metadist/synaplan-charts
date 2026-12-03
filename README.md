@@ -17,6 +17,7 @@ The value reference for the application chart is
 | [synaplan-opencloud](charts/synaplan-opencloud/) | 0.2.0 | OpenCloud plugin 1.2.0: the token-exchange service and the web extension ([image](https://github.com/metadist/synaplan-opencloud/releases/tag/v1.2.0)) |
 | [triton](charts/triton/) | 0.1.0 | Optional NVIDIA Triton 26.01. Default backend is vLLM on GPU. A model can use the Python backend (CPU) or the embedding backend (bge-m3) |
 | [stt](charts/stt/) | 0.1.0 | Optional speech-to-text server: whisper.cpp `whisper-server` with the German Whisper large-v3-turbo model, on a GPU node or on CPU ([image](https://github.com/metadist/synaplan-stt)) |
+| [synaplan-transcriber](charts/synaplan-transcriber/) | 0.1.0 | Synaplan's meeting subtitles and notes for a Jitsi (jitsi-helm) or an OpenTalk you already run, installed next to it. Synaplan can run elsewhere ([image](https://github.com/metadist/synaplan/tree/main/sidecars/synaplan-transcriber)) |
 
 ## AI backends
 
@@ -217,7 +218,9 @@ edition keeps files in Nextcloud and meetings in Jitsi. Synaplan is **5.10.2**.
   module from to transcriber **5.10.5**. The transcriber Deployment follows
   `images.synaplanTranscriber`, and an empty tag there is still the chart
   appVersion (**5.10.2**). Speech-to-text in the application itself is
-  whisper.cpp in the 5.10.2 image.
+  whisper.cpp in the 5.10.2 image. A Jitsi (jitsi-helm) or an OpenTalk outside
+  openDesk takes the [`synaplan-transcriber` chart](charts/synaplan-transcriber/)
+  instead, installed next to it.
 
 Set the file target at the end of the environment. openDesk community edition
 is `nextcloud`. A target that serves files from OpenCloud is `opencloud`.
@@ -258,10 +261,11 @@ helmfile -e my-cluster -n synaplan apply
 
 Charts are published to GHCR when a git tag `synaplan-vX.Y.Z`,
 `synaplan-nextcloud-vX.Y.Z`, `synaplan-opencloud-vX.Y.Z`,
-`synaplan-opendesk-vX.Y.Z`, `triton-vX.Y.Z` or `stt-vX.Y.Z` is pushed. The
+`synaplan-opendesk-vX.Y.Z`, `triton-vX.Y.Z`, `stt-vX.Y.Z` or
+`synaplan-transcriber-vX.Y.Z` is pushed. The
 versions in this checkout are synaplan **0.12.0**, synaplan-nextcloud
 **0.2.0**, synaplan-opencloud **0.2.0**, synaplan-opendesk **0.3.0**, triton
-**0.1.0** and stt **0.1.0**.
+**0.1.0**, stt **0.1.0** and synaplan-transcriber **0.1.0**.
 
 ```bash
 # Published release (after the matching tag exists)

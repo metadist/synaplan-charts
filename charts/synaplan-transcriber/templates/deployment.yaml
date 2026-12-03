@@ -1,0 +1,139 @@
+{{- include "synaplan-transcriber.validate" . }}
+{{- $secret := include "synaplan-transcriber.secretName" . }}
+{{- $opentalk := eq .Values.mode "opentalk" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "synaplan-transcriber.fullname" . }}
+  labels:
+    {{- include "synaplan-transcriber.labels" . | nindent 4 }}
+spec:
+  {{- if $opentalk }}
+  # OpenTalk starts and stops a meeting's subtitles on the pod that took
+  # /v1/init, so there is one pod, and an update replaces it.
+  replicas: 1
+  strategy:
+    type: Recreate
+  {{- else }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "synaplan-transcriber.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "synaplan-transcriber.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      annotations:
+        {{- if not .Values.secrets.existingSecret }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      automountServiceAccountToken: false
+      {{- if .Values.hostNetwork }}
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      {{- end }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: transcriber
+          image: {{ include "synaplan-transcriber.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          env:
+            - name: TRANSCRIBER_MODE
+              value: {{ .Values.mode | quote }}
+            - name: TRANSCRIBER_HOST
+              value: "0.0.0.0"
+            - name: TRANSCRIBER_PORT
+              value: {{ .Values.port | quote }}
+            - name: TRANSCRIBER_LANGUAGE
+              value: {{ .Values.language | quote }}
+            - name: COMMIT_AFTER_MS
+              value: {{ .Values.commitAfterMs | quote }}
+            - name: PREVIEW_EVERY_MS
+              value: {{ .Values.previewEveryMs | quote }}
+            - name: SYNAPLAN_URL
+              value: {{ .Values.synaplan.url | trimSuffix "/" | quote }}
+            - name: SYNAPLAN_TRANSCRIBER_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: transcriber-secret
+            {{- if $opentalk }}
+            - name: OPENTALK_CONTROLLER_URL
+              value: {{ .Values.opentalk.controllerUrl | quote }}
+            - name: OPENTALK_LIVEKIT_URL
+              value: {{ .Values.opentalk.livekitUrl | quote }}
+            - name: OPENTALK_SERVICE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: opentalk-service-key
+            - name: OPENTALK_INIT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: opentalk-init-key
+            {{- else }}
+            - name: TRANSCRIBER_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: transcriber-token
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.port }}
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -1,0 +1,10 @@
+# OpenTalk mode, with the values CI renders and validates.
+mode: opentalk
+synaplan:
+  url: https://synaplan.example.com
+secrets:
+  transcriberSecret: lint-transcriber-secret
+  opentalkServiceKey: controller:lint-controller-secret
+opentalk:
+  controllerUrl: https://controller.opentalk.example.com
+  livekitUrl: http://livekit:7880
