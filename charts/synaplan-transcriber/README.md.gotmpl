@@ -1,0 +1,138 @@
+{{ template "chart.header" . }}
+
+{{ template "chart.deprecationWarning" . }}
+
+{{ template "chart.badgesSection" . }}
+
+{{ template "chart.description" . }}
+
+{{ template "chart.homepageLine" . }}
+
+{{ template "chart.maintainersSection" . }}
+
+{{ template "chart.sourcesSection" . }}
+
+{{ template "chart.requirementsSection" . }}
+
+## What it runs
+
+One Deployment and one ClusterIP Service with the
+[`synaplan-transcriber` image](https://github.com/metadist/synaplan/tree/main/sidecars/synaplan-transcriber).
+The meeting app streams the speakers' audio to it. It sends the speech to
+Synaplan, shows the lines in the meeting, and Synaplan saves the transcript
+for the people in the meeting.
+
+Install it next to the meeting app, in the meeting app's namespace. Synaplan
+itself can run anywhere this pod reaches. One release serves one meeting app:
+`mode: jitsi` or `mode: opentalk`. For both, install the chart twice.
+
+Every install route (Helm, Docker, Debian packages, systemd) is in Synaplan's
+guides: [Jitsi](https://github.com/metadist/synaplan/blob/main/docs/OPENDESK_MEETING_NOTES.md),
+[OpenTalk](https://github.com/metadist/synaplan/blob/main/docs/OPENTALK_MEETING_NOTES.md).
+
+## Before you start
+
+In Synaplan, an administrator opens **Admin → Meeting notes**, sets the
+speech server, and types a **Shared secret with the transcriber**. That
+secret is `secrets.transcriberSecret` here. Then they turn on the **Jitsi** or
+the **OpenTalk** part.
+
+## Jitsi (jitsi-helm)
+
+For Jitsi installed with [jitsi-helm](https://github.com/jitsi-contrib/jitsi-helm)
+(chart `jitsi-meet` 3.14 or newer).
+
+```bash
+helm install synaplan-transcriber oci://ghcr.io/metadist/synaplan-charts/synaplan-transcriber \
+  -n jitsi \
+  --set synaplan.url=https://synaplan.example.com \
+  --set secrets.transcriberSecret='<Shared secret with the transcriber>'
+```
+
+The chart writes two more Secrets for Jitsi: `<release>-prosody` with
+`SYNASCRIBER_SECRET` and `<release>-jicofo` with
+`SYNASCRIBER_TRANSCRIBER_TOKEN`. Add
+[`examples/jitsi-helm-values.yaml`](examples/jitsi-helm-values.yaml) to
+Jitsi's release, after you replace its example.com addresses:
+
+```bash
+helm upgrade jitsi jitsi/jitsi-meet -n jitsi -f your-values.yaml -f jitsi-helm-values.yaml
+```
+
+That file:
+
+- loads Synaplan's Prosody module (`XMPP_MODULES=synascriber`). An init
+  container copies it from this chart's image.
+- points Jicofo's transcription at this Service.
+- loads the **Meeting notes** button from Synaplan in Jitsi's `config.js`.
+- adds the nginx route `/synascriber/` for a Synaplan outside the cluster.
+
+Then in Synaplan, **Admin → Meeting notes → Jitsi**:
+
+| Field | Value |
+| --- | --- |
+| Jitsi address | `https://<your-jitsi>` |
+| Jitsi connection (Prosody) | Jitsi's Prosody Service on port 5280 when Synaplan runs in this cluster, for example `http://jitsi-jitsi-meet-prosody.jitsi.svc:5280` (`kubectl -n jitsi get svc \| grep prosody`). Otherwise `https://<your-jitsi>` |
+| Shared secret with Jitsi | `kubectl -n jitsi get secret synaplan-transcriber -o jsonpath='{.data.prosody-secret}' \| base64 -d` |
+
+The sign-in client (`synascriber` in the example) is a public client (PKCE,
+no secret) in the identity provider Synaplan trusts:
+
+- redirect address `https://<your-synaplan>/api/v1/plugins/synascriber/jitsi/silent`
+- web origin `https://<your-jitsi>`
+- its access tokens name Synaplan as audience: Synaplan's
+  `OIDC_BEARER_AUDIENCE`, else its `OIDC_CLIENT_ID` (in Keycloak, an
+  audience mapper on the client)
+
+## OpenTalk
+
+For OpenTalk 26.3 or newer.
+
+```bash
+helm install synaplan-transcriber oci://ghcr.io/metadist/synaplan-charts/synaplan-transcriber \
+  -n opentalk \
+  --set mode=opentalk \
+  --set synaplan.url=https://synaplan.example.com \
+  --set secrets.transcriberSecret='<Shared secret with the transcriber>' \
+  --set secrets.opentalkServiceKey='controller:<one of the controller service_api_keys>' \
+  --set opentalk.controllerUrl=https://controller.opentalk.example.com \
+  --set opentalk.livekitUrl=http://livekit.opentalk.svc:7880
+```
+
+Add this to the controller's `controller.toml` and restart it. The id and
+secret are the two halves of
+`kubectl -n opentalk get secret synaplan-transcriber -o jsonpath='{.data.opentalk-init-key}' | base64 -d`.
+
+```toml
+[roomserver.modules.transcription]
+url = "http://synaplan-transcriber.opentalk.svc:8095"
+api_key = { id = "transcription", secret = "<secret>" }
+```
+
+LiveKit sends the audio over UDP. When the pod network does not reach
+LiveKit's media ports, set `hostNetwork: true`. OpenTalk mode always runs one
+pod: OpenTalk starts and stops a meeting's lines on the pod that took the call.
+
+## Check
+
+```bash
+kubectl -n jitsi port-forward svc/synaplan-transcriber 8095 &
+curl -s http://127.0.0.1:8095/check
+```
+
+`"ok": true` means Synaplan accepted the secret and the meeting app's part
+is on. Otherwise each problem is one sentence under `problems`, for example a
+refused secret, Jitsi switched off in Synaplan, Synaplan unable to reach
+Prosody, or a Jicofo or OpenTalk key this service refused.
+
+## Existing Secret
+
+With `secrets.existingSecret` the chart writes no Secret. Put
+`transcriber-secret` in it, plus `transcriber-token` (jitsi) or
+`opentalk-service-key` and `opentalk-init-key` (opentalk). For Jitsi, give
+Prosody `SYNASCRIBER_SECRET` and Jicofo `SYNASCRIBER_TRANSCRIBER_TOKEN`
+through their own Secrets, with the same values.
+
+## Configuration
+
+{{ template "chart.valuesSection" . }}

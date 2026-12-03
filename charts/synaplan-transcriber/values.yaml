@@ -1,0 +1,115 @@
+# Synaplan's subtitles service for a Jitsi or an OpenTalk you already run.
+# Install it into the namespace of the meeting app. One release serves one
+# meeting app; for both, install it twice.
+
+# -- `jitsi` or `opentalk`
+mode: jitsi
+
+image:
+  # -- Registry of the image
+  registry: ghcr.io
+  # -- Repository of the image (built from sidecars/synaplan-transcriber; it also carries the Prosody module for Jitsi)
+  repository: metadist/synaplan-transcriber
+  # -- Tag of the image. Empty: the chart's appVersion, Synaplan's major version. Pin it to your Synaplan's version
+  tag: ""
+  # -- Pull policy of the image
+  pullPolicy: IfNotPresent
+
+# -- Image pull secrets
+imagePullSecrets: []
+
+# -- Overrides the chart name in resource names
+nameOverride: ""
+# -- Overrides the full resource name
+fullnameOverride: ""
+
+synaplan:
+  # -- Synaplan's address as this pod reaches it, for example `https://synaplan.example.com` (required)
+  url: ""
+
+secrets:
+  # -- An existing Secret with the keys `transcriber-secret`, and `transcriber-token` (jitsi) or
+  # `opentalk-service-key` and `opentalk-init-key` (opentalk). The chart then writes no Secret,
+  # and for Jitsi you give Prosody and Jicofo their environment yourself (see the README).
+  existingSecret: ""
+  # -- Synaplan's "Shared secret with the transcriber" (Admin → Meeting notes → Speech). Required
+  transcriberSecret: ""
+  # -- jitsi: the token Jicofo sends to this service. Empty: made up once and kept
+  transcriberToken: ""
+  # -- jitsi: the secret Synaplan sends to Prosody (Synaplan's "Shared secret with Jitsi"). Empty: made up once and kept
+  prosodySecret: ""
+  # -- opentalk: one of the controller's service API keys, as `id:secret`. Required in opentalk mode
+  opentalkServiceKey: ""
+  # -- opentalk: the key OpenTalk calls this service with, as `id:secret`. Empty: `transcription:<made up>`, kept
+  opentalkInitKey: ""
+
+jitsi:
+  # -- Write the Secrets `<release>-prosody` and `<release>-jicofo` that Jitsi's Prosody and Jicofo
+  # read through `extraEnvFrom` (jitsi-helm). Ignored with `secrets.existingSecret`
+  envSecrets: true
+
+opentalk:
+  # -- OpenTalk's controller, for example `https://controller.opentalk.example.com` (required in opentalk mode)
+  controllerUrl: ""
+  # -- LiveKit as this pod reaches it: the controller's `[livekit] service_url` (required in opentalk mode)
+  livekitUrl: ""
+
+# -- Meeting language until a meeting says otherwise: `auto`, `de`, `en`, `es`, `fr` or `tr`
+language: auto
+# -- Live caption preview interval per speaker while they talk (ms). 0: one caption per audio window
+previewEveryMs: 1500
+# -- Longest audio window (ms); windows usually end earlier, at a pause
+commitAfterMs: 8000
+# -- Port of the service: Jitsi's bridge, OpenTalk's `/v1/init`, `/health` and `/check`
+port: 8095
+
+# -- Replicas in jitsi mode; one serves many meetings. OpenTalk mode always runs one
+replicaCount: 1
+
+service:
+  # -- Service type. Jitsi's bridge and OpenTalk's RoomServer call it inside the cluster
+  type: ClusterIP
+  # -- Service annotations
+  annotations: {}
+
+# -- Run on the node's network. OpenTalk's LiveKit sends the audio over UDP;
+# turn this on when the pod network does not reach LiveKit's media ports
+hostNetwork: false
+
+# -- More environment variables for the container (list of `name`/`value` or `valueFrom`)
+extraEnv: []
+
+# -- Resources of the container
+resources:
+  requests:
+    cpu: 50m
+    memory: 96Mi
+  limits:
+    memory: 512Mi
+
+# -- Annotations on the pod
+podAnnotations: {}
+# -- Labels on the pod
+podLabels: {}
+
+# -- Pod security context (the image runs as node, uid 1000)
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+# -- Container security context
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+# -- Node selector
+nodeSelector: {}
+# -- Tolerations
+tolerations: []
+# -- Affinity
+affinity: {}

@@ -1,0 +1,40 @@
+{{- $name := include "synaplan-transcriber.fullname" . }}
+{{- $ns := .Release.Namespace }}
+{{- $svc := printf "%s.%s.svc" $name $ns }}
+Synaplan's subtitles service for {{ if eq .Values.mode "jitsi" }}Jitsi{{ else }}OpenTalk{{ end }} is starting ({{ include "synaplan-transcriber.image" . }}).
+
+Check the connection to Synaplan:
+
+  kubectl -n {{ $ns }} port-forward svc/{{ $name }} {{ .Values.port }} &
+  curl -s http://127.0.0.1:{{ .Values.port }}/check
+
+"ok": true means Synaplan accepted the secret. Every problem it finds is one sentence under "problems".
+{{- if eq .Values.mode "jitsi" }}
+
+Next, in Jitsi's values (jitsi-helm 3.14 or newer; the whole file is in this chart's
+README and examples/jitsi-helm-values.yaml):
+
+  prosody:     XMPP_MODULES=synascriber, extraEnvFrom the Secret {{ if .Values.secrets.existingSecret }}that holds SYNASCRIBER_SECRET{{ else }}{{ $name }}-prosody{{ end }},
+               and an init container that copies the module from {{ include "synaplan-transcriber.image" . }}
+  jicofo:      extraEnvFrom the Secret {{ if .Values.secrets.existingSecret }}that holds SYNASCRIBER_TRANSCRIBER_TOKEN{{ else }}{{ $name }}-jicofo{{ end }}, and
+               url-template = "ws://{{ $svc }}:{{ .Values.port }}/transcribe?sessionId={{ "{{" }}MEETING_ID{{ "}}" }}"
+  web:         custom-config.js loads {{ .Values.synaplan.url | trimSuffix "/" }}/api/v1/plugins/synascriber/assets/jitsi/loader.js
+
+Then in Synaplan, Admin → Meeting notes → Jitsi:
+
+  Jitsi connection (Prosody): http://<Jitsi's Prosody Service>.{{ $ns }}.svc:5280 when Synaplan runs in this cluster
+                              (kubectl -n {{ $ns }} get svc | grep prosody),
+                              else https://<your-jitsi> (needs the nginx file from the example)
+  Shared secret with Jitsi:   kubectl -n {{ $ns }} get secret {{ include "synaplan-transcriber.secretName" . }} -o jsonpath='{.data.prosody-secret}' | base64 -d
+{{- else }}
+
+Next, in OpenTalk's controller config (controller.toml), then restart the controller:
+
+  [roomserver.modules.transcription]
+  url = "http://{{ $svc }}:{{ .Values.port }}"
+  api_key = { id = "<id>", secret = "<secret>" }
+
+The id and secret are the two halves of:
+
+  kubectl -n {{ $ns }} get secret {{ include "synaplan-transcriber.secretName" . }} -o jsonpath='{.data.opentalk-init-key}' | base64 -d
+{{- end }}

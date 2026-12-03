@@ -10,6 +10,7 @@ on:
       - 'synaplan-nextcloud-v*.*.*'
       - 'triton-v*.*.*'
       - 'stt-v*.*.*'
+      - 'synaplan-transcriber-v*.*.*'
   # Every pull request, whichever branch it targets. A pull request into a
   # feature branch runs the same jobs as one into main.
   pull_request:

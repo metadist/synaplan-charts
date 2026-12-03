@@ -1,0 +1,211 @@
+suite: synaplan-transcriber
+templates:
+  - secret.yaml
+  - deployment.yaml
+release:
+  name: synaplan-transcriber
+  namespace: jitsi
+set:
+  synaplan:
+    url: https://synaplan.example.com/
+  secrets:
+    transcriberSecret: from-synaplan
+tests:
+  - it: needs Synaplan's address
+    template: secret.yaml
+    set:
+      synaplan:
+        url: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: synaplan.url is needed
+
+  - it: needs Synaplan's transcriber secret
+    template: secret.yaml
+    set:
+      secrets:
+        transcriberSecret: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: secrets.transcriberSecret is needed
+
+  - it: refuses a mode it does not know
+    template: secret.yaml
+    set:
+      mode: matrix
+    asserts:
+      - failedTemplate:
+          errorPattern: mode must be jitsi or opentalk
+
+  - it: gives Jitsi's Prosody and Jicofo the secrets this pod holds
+    template: secret.yaml
+    set:
+      secrets:
+        transcriberToken: bridge-token
+        prosodySecret: prosody-secret
+    asserts:
+      - hasDocuments:
+          count: 3
+      - equal:
+          path: stringData
+          value:
+            transcriber-secret: from-synaplan
+            transcriber-token: bridge-token
+            prosody-secret: prosody-secret
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: synaplan-transcriber-prosody
+        documentIndex: 1
+      - equal:
+          path: stringData.SYNASCRIBER_SECRET
+          value: prosody-secret
+        documentIndex: 1
+      - equal:
+          path: metadata.name
+          value: synaplan-transcriber-jicofo
+        documentIndex: 2
+      - equal:
+          path: stringData.SYNASCRIBER_TRANSCRIBER_TOKEN
+          value: bridge-token
+        documentIndex: 2
+
+  - it: makes up the Jitsi secrets when none are given
+    template: secret.yaml
+    documentIndex: 0
+    asserts:
+      - matchRegex:
+          path: stringData.transcriber-token
+          pattern: ^[A-Za-z0-9]{48}$
+      - matchRegex:
+          path: stringData.prosody-secret
+          pattern: ^[A-Za-z0-9]{48}$
+
+  - it: runs the Jitsi mode with the bridge token and Synaplan's address
+    template: deployment.yaml
+    set:
+      replicaCount: 2
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 2
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SYNAPLAN_URL
+            value: https://synaplan.example.com
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRANSCRIBER_AUTH_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: synaplan-transcriber
+                key: transcriber-token
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPENTALK_INIT_KEY
+          any: true
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/metadist/synaplan-transcriber:6
+
+  - it: needs OpenTalk's controller and LiveKit in opentalk mode
+    template: secret.yaml
+    set:
+      mode: opentalk
+      secrets:
+        opentalkServiceKey: controller:secret
+    asserts:
+      - failedTemplate:
+          errorPattern: needs opentalk.controllerUrl and opentalk.livekitUrl
+
+  - it: needs the controller's service key in opentalk mode
+    template: secret.yaml
+    set:
+      mode: opentalk
+      opentalk:
+        controllerUrl: https://controller.example.com
+        livekitUrl: http://livekit:7880
+    asserts:
+      - failedTemplate:
+          errorPattern: secrets.opentalkServiceKey is needed
+
+  - it: makes up OpenTalk's init key with the transcription id and writes no Jitsi secrets
+    template: secret.yaml
+    set:
+      mode: opentalk
+      secrets:
+        opentalkServiceKey: controller:secret
+      opentalk:
+        controllerUrl: https://controller.example.com
+        livekitUrl: http://livekit:7880
+    asserts:
+      - hasDocuments:
+          count: 1
+      - matchRegex:
+          path: stringData.opentalk-init-key
+          pattern: ^transcription:[A-Za-z0-9]{48}$
+      - equal:
+          path: stringData.opentalk-service-key
+          value: controller:secret
+      - notExists:
+          path: stringData.transcriber-token
+
+  - it: runs one OpenTalk pod that an update replaces
+    template: deployment.yaml
+    set:
+      mode: opentalk
+      replicaCount: 3
+      secrets:
+        opentalkServiceKey: controller:secret
+      hostNetwork: true
+      opentalk:
+        controllerUrl: https://controller.example.com
+        livekitUrl: http://livekit:7880
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - equal:
+          path: spec.template.spec.hostNetwork
+          value: true
+      - equal:
+          path: spec.template.spec.dnsPolicy
+          value: ClusterFirstWithHostNet
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPENTALK_LIVEKIT_URL
+            value: http://livekit:7880
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRANSCRIBER_AUTH_TOKEN
+          any: true
+
+  - it: reads every secret from an existing Secret and writes none
+    set:
+      secrets:
+        existingSecret: my-meeting-notes
+        transcriberSecret: ""
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: secret.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SYNAPLAN_TRANSCRIBER_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: my-meeting-notes
+                key: transcriber-secret
+        template: deployment.yaml
+      - notExists:
+          path: spec.template.metadata.annotations.checksum/secret
+        template: deployment.yaml
