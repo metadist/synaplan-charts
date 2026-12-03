@@ -32,10 +32,17 @@ guides: [Jitsi](https://github.com/metadist/synaplan/blob/main/docs/OPENDESK_MEE
 
 ## Before you start
 
-In Synaplan, an administrator opens **Admin → Meeting notes**, sets the
-speech server, and types a **Shared secret with the transcriber**. That
-secret is `secrets.transcriberSecret` here. Then they turn on the **Jitsi** or
-the **OpenTalk** part.
+Synaplan's administrator turns meeting notes on in **Admin → Meeting notes**
+and sends you a setup text from that page ("Setup for your Jitsi
+administrator" or "… OpenTalk administrator"). It needs Synaplan 6.1 or newer.
+From that text:
+
+| In the text | Here |
+| --- | --- |
+| `SYNAPLAN_URL` | `synaplan.url` |
+| `SYNAPLAN_TRANSCRIBER_SECRET` | `secrets.transcriberSecret` |
+| `SYNAPLAN_TRANSCRIBER_IMAGE` | `image.tag`: the part after the colon |
+| `SYNAPLAN_OIDC_ISSUER`, the sign-in client (Jitsi) | the addresses in `examples/jitsi-helm-values.yaml` |
 
 ## Jitsi (jitsi-helm)
 
@@ -115,7 +122,12 @@ pod: OpenTalk starts and stops a meeting's lines on the pod that took the call.
 
 ## Check
 
+The service asks Synaplan when it starts and every 10 minutes, and logs the
+result in lines that start with `Synaplan check:`. Synaplan's page then says
+when the service last reported in. The same check on demand:
+
 ```bash
+kubectl -n jitsi logs deploy/synaplan-transcriber | grep 'Synaplan check'
 kubectl -n jitsi port-forward svc/synaplan-transcriber 8095 &
 curl -s http://127.0.0.1:8095/check
 ```

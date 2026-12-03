@@ -70,13 +70,18 @@ Checks the values once, before anything renders.
 {{/*
 A secret value: the one in values, else the one this release already stored,
 else (when generate is set) a new one. Without generate a missing value fails
-with the message in need.
+with the message in need. A new value is made once per render and kept in
+.Values, so the Deployment's checksum include sees the value the Secret gets.
 */}}
 {{- define "synaplan-transcriber.secretValue" -}}
 {{- $existing := lookup "v1" "Secret" .ctx.Release.Namespace (include "synaplan-transcriber.fullname" .ctx) }}
 {{- if .value }}{{ .value }}
 {{- else if and $existing $existing.data (hasKey $existing.data .key) }}{{ index $existing.data .key | b64dec }}
-{{- else if .generate }}{{ .prefix | default "" }}{{ randAlphaNum 48 }}
+{{- else if .generate }}
+{{- if not (hasKey .ctx.Values "__synaplanTranscriberGenerated") }}{{ $_ := set .ctx.Values "__synaplanTranscriberGenerated" dict }}{{ end }}
+{{- $made := index .ctx.Values "__synaplanTranscriberGenerated" }}
+{{- if not (hasKey $made .key) }}{{ $_ := set $made .key (printf "%s%s" (.prefix | default "") (randAlphaNum 48)) }}{{ end }}
+{{- index $made .key }}
 {{- else }}{{ fail .need }}
 {{- end }}
 {{- end }}

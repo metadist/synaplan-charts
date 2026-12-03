@@ -3,12 +3,15 @@
 {{- $svc := printf "%s.%s.svc" $name $ns }}
 Synaplan's subtitles service for {{ if eq .Values.mode "jitsi" }}Jitsi{{ else }}OpenTalk{{ end }} is starting ({{ include "synaplan-transcriber.image" . }}).
 
-Check the connection to Synaplan:
+It asks Synaplan when it starts and every 10 minutes, and logs the result:
+
+  kubectl -n {{ $ns }} logs deploy/{{ $name }} | grep 'Synaplan check'
+
+The same check on demand. "ok": true means Synaplan accepted the secret;
+every problem it finds is one sentence under "problems":
 
   kubectl -n {{ $ns }} port-forward svc/{{ $name }} {{ .Values.port }} &
   curl -s http://127.0.0.1:{{ .Values.port }}/check
-
-"ok": true means Synaplan accepted the secret. Every problem it finds is one sentence under "problems".
 {{- if eq .Values.mode "jitsi" }}
 
 Next, in Jitsi's values (jitsi-helm 3.14 or newer; the whole file is in this chart's
