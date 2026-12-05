@@ -22,7 +22,7 @@ nextcloud:
   # -- sha256 of archiveUrl
   archiveSha256: "a97ba7fa51de9248106f6fbb3607f5a0edc8d9103a6df446f597917fdee0c4ac"
   # -- Image of the pod that writes the volume. It has wget, tar and sha256sum.
-  seedImage: "alpine:3.24"
+  seedImage: "alpine:3.25"
   # -- Image of the Job. It only talks to the Kubernetes API.
   # bitnami/kubectl moved to bitnamilegacy; the old repository 404s.
   kubectlImage: "docker.io/bitnamilegacy/kubectl:1.33.4"
