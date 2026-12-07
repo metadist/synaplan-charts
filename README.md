@@ -187,7 +187,9 @@ the third as bookkeeping, so a `CONFIG_*` pin would not take effect.
 
 Chat that looks into a paired OpenCloud is `technical.synaplan.oidcCloud` in
 the [Helmfile](helmfile/README.md#opencloud-mcp). It sets
-`PLATFORM_LINKS_OIDC_CLOUD_*` on the Synaplan pods. `MCP.CLIENT_ENABLED`
+`PLATFORM_LINKS_OIDC_CLOUD_*` on the Synaplan pods and needs Synaplan
+**6.1.0** or newer (`images.synaplan.tag`); the chart default is 5.10.2 and
+the render fails while `mcpUrl` points at that default. `MCP.CLIENT_ENABLED`
 stays the application's own switch (seeded on; `false` in `settings` is the
 kill switch). A sovereign install also pins `MULTITASK.MCP_FETCH_ENABLED` off
 until `technical.synaplan.featurePins` turns it back on.

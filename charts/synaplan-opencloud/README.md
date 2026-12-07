@@ -39,7 +39,7 @@ Two journeys, two integrations. Install the one the person starts from.
 | The person… | Follow |
 | --- | --- |
 | is in OpenCloud and summarizes, translates, or adds the file they are looking at to the knowledge base, including a watch that keeps working while they are away | **this chart** — the token-exchange service and the web extension |
-| is in Synaplan chat and asks about the files in their OpenCloud, as themselves, with no second sign-in | **OpenCloud MCP**, paired on the `synaplan` release (`technical.synaplan.oidcCloud`) |
+| is in Synaplan chat and asks about the files in their OpenCloud, as themselves, with no second sign-in | **OpenCloud MCP**, paired on the `synaplan` release (`technical.synaplan.oidcCloud`, Synaplan 6.1.0 or newer) |
 
 This chart does not deploy [OpenCloud MCP](https://github.com/opencloud-eu/opencloud-mcp).
 That server is a separate process beside OpenCloud. Synaplan calls it with

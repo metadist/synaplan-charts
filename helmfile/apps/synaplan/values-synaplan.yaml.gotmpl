@@ -287,6 +287,12 @@ featurePins:
 {{- if not (or (eq $cloudType "opencloud") (eq $cloudType "nextcloud")) }}
 {{- fail "technical.synaplan.oidcCloud.type is opencloud or nextcloud" }}
 {{- end }}
+{{- if $cloudMcpUrl }}
+{{- $imageTag := dig "images" "synaplan" "tag" "" .Values }}
+{{- if or (eq $imageTag "") (and (regexMatch `^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$` $imageTag) (not (semverCompare ">=6.1.0-0" $imageTag))) }}
+{{- fail "technical.synaplan.oidcCloud.mcpUrl needs images.synaplan.tag of Synaplan 6.1.0 or newer. The chart default is 5.10.2, which has no paired cloud." }}
+{{- end }}
+{{- end }}
 # Paired cloud (OpenCloud MCP). Replaces the chart's env list, so the two
 # application defaults travel with it. A customization file that sets env
 # replaces this list again.

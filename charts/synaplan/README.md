@@ -291,7 +291,9 @@ Microsoft 365 and Dropbox stay off until those secrets can be imported.
 The seeded value is on. Pairing OpenCloud so chat can look into a person's
 files is not a `settings` key: the Helmfile sets
 `technical.synaplan.oidcCloud`, which becomes
-`PLATFORM_LINKS_OIDC_CLOUD_*` in `env`. A sovereign install also pins
+`PLATFORM_LINKS_OIDC_CLOUD_*` in `env`. That connection is Synaplan 6.1.0
+or newer; the chart default is 5.10.2, so the Helmfile refuses `mcpUrl`
+until `images.synaplan.tag` is new enough. A sovereign install also pins
 `MULTITASK.MCP_FETCH_ENABLED` off; put it back with `featurePins` before
 that chat path runs. The two OpenCloud journeys — the file plugin and this
 paired MCP server — are in

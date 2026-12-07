@@ -540,7 +540,15 @@ Pair it on the Synaplan release. The four values become
 MCP address is the in-cluster URL Synaplan calls. It may be plain HTTP on the
 cluster network. `localhost` is refused.
 
+The paired cloud is Synaplan **6.1.0** or newer. The chart default is
+5.10.2, which has no such connection, so a block with `mcpUrl` fails the
+render until `images.synaplan.tag` is `6.1.0` or newer (a tag that is not a
+complete semver, such as `latest`, is left to you).
+
 ```yaml
+images:
+  synaplan:
+    tag: "6.1.0"
 technical:
   synaplan:
     oidcCloud:
@@ -564,17 +572,30 @@ On a sovereign install the fetch pin above is what lets the planner call the
 server. Leave `MCP.CLIENT_ENABLED` at its seeded on; set it `false` under
 `settings` only to stop every outbound MCP call.
 
-The MCP server itself listens for Streamable HTTP and exchanges the person's
+The MCP server is a separate process. It has to listen for Streamable HTTP
+(`OPENCLOUD_MCP_LISTEN`, for example `:8090`) and it exchanges the person's
 identity-provider token for an OpenCloud one (RFC 8693). Point
 `OPENCLOUD_URL` at OpenCloud, `OPENCLOUD_MCP_OIDC_ISSUER` at the same issuer
-Synaplan uses, and `OPENCLOUD_MCP_OIDC_CLIENT_ID` at a confidential client
-that may exchange tokens. Set `OPENCLOUD_MCP_OIDC_EXCHANGE_AUDIENCE` to
-OpenCloud's client id and `OPENCLOUD_MCP_OIDC_EXCHANGE_SCOPE` to
-`openid profile email`. Leave the resource metadata unset: Synaplan already
-holds the person's token. The client id has to be an audience of that token,
-which on Keycloak is a role of the client handed out by a client scope, with
-Full Scope Allowed off. `OPENCLOUD_MCP_READ_ONLY=true` offers only tools that
-change nothing. Synaplan still refuses a tool the server marks destructive.
+Synaplan uses, and `OPENCLOUD_MCP_OIDC_CLIENT_ID` at a confidential client.
+`OPENCLOUD_MCP_OIDC_CLIENT_SECRET` is that client's secret; the server
+refuses to start the exchange without it. On Keycloak, turn **Standard
+token exchange** on for that client, and let it mint an audience of
+OpenCloud's client (a role the person has, or an audience mapper). Set
+`OPENCLOUD_MCP_OIDC_EXCHANGE_AUDIENCE` to OpenCloud's client id and
+`OPENCLOUD_MCP_OIDC_EXCHANGE_SCOPE` to `openid profile email`, plus the
+scope that carries groups when OpenCloud replaces group membership from the
+token. Leave the resource metadata unset: Synaplan already holds the
+person's token. That token's audience has to be the MCP client id, which on
+Keycloak is a role of the client handed out by a client scope, with Full
+Scope Allowed off. `OPENCLOUD_MCP_READ_ONLY=true` offers only tools that
+change nothing.
+
+Synaplan's own default is **Auto** for read and write tools and **Approve**
+for a tool the server marks destructive (`write_file` is one). **Approve**
+does not run on this connection: the approved call happens outside the
+browser session, which has no token. Set a destructive tool you trust to
+**Auto** (the page asks you to confirm that), or **Block** when it must
+never be offered.
 
 The row appears on **Manage → Connections → MCP Servers** the first time that
 person is signed in through the identity provider. The hint is that the
