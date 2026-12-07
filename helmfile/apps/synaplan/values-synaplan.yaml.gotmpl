@@ -273,6 +273,47 @@ features:
 featurePins:
   {{- toYaml . | nindent 2 }}
 {{- end }}
+{{- $cloud := dig "oidcCloud" dict $t }}
+{{- $cloudType := dig "type" "" $cloud | lower }}
+{{- $cloudUrl := dig "url" "" $cloud }}
+{{- $cloudClientId := dig "clientId" "" $cloud }}
+{{- $cloudMcpUrl := dig "mcpUrl" "" $cloud }}
+{{- $cloudInternalUrl := dig "internalUrl" "" $cloud }}
+{{- $cloudUserClaim := dig "userClaim" "" $cloud }}
+{{- if or $cloudType $cloudUrl $cloudClientId $cloudMcpUrl $cloudInternalUrl $cloudUserClaim }}
+{{- if or (not $cloudType) (not $cloudUrl) (not $cloudClientId) }}
+{{- fail "technical.synaplan.oidcCloud needs type, url and clientId" }}
+{{- end }}
+{{- if not (or (eq $cloudType "opencloud") (eq $cloudType "nextcloud")) }}
+{{- fail "technical.synaplan.oidcCloud.type is opencloud or nextcloud" }}
+{{- end }}
+# Paired cloud (OpenCloud MCP). Replaces the chart's env list, so the two
+# application defaults travel with it. A customization file that sets env
+# replaces this list again.
+env:
+  - name: APP_ENV
+    value: "prod"
+  - name: APP_DEBUG
+    value: "false"
+  - name: PLATFORM_LINKS_OIDC_CLOUD_TYPE
+    value: {{ $cloudType | quote }}
+  - name: PLATFORM_LINKS_OIDC_CLOUD_URL
+    value: {{ $cloudUrl | quote }}
+  - name: PLATFORM_LINKS_OIDC_CLOUD_CLIENT_ID
+    value: {{ $cloudClientId | quote }}
+  {{- with $cloudInternalUrl }}
+  - name: PLATFORM_LINKS_OIDC_CLOUD_INTERNAL_URL
+    value: {{ . | quote }}
+  {{- end }}
+  {{- with $cloudUserClaim }}
+  - name: PLATFORM_LINKS_OIDC_CLOUD_USER_CLAIM
+    value: {{ . | quote }}
+  {{- end }}
+  {{- with $cloudMcpUrl }}
+  - name: PLATFORM_LINKS_OIDC_CLOUD_MCP_URL
+    value: {{ . | quote }}
+  {{- end }}
+{{- end }}
 {{- with dig "trustedProxies" "" $t }}
 {{- if kindIs "slice" . }}
 trustedProxies:

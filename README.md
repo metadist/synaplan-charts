@@ -185,6 +185,13 @@ and `key`). Leave `M365.CLIENT_SECRET`, `DROPBOX.APP_SECRET`, and
 `DIGEST.CURSOR` unset: the application stores the first two encrypted and uses
 the third as bookkeeping, so a `CONFIG_*` pin would not take effect.
 
+Chat that looks into a paired OpenCloud is `technical.synaplan.oidcCloud` in
+the [Helmfile](helmfile/README.md#opencloud-mcp). It sets
+`PLATFORM_LINKS_OIDC_CLOUD_*` on the Synaplan pods. `MCP.CLIENT_ENABLED`
+stays the application's own switch (seeded on; `false` in `settings` is the
+kill switch). A sovereign install also pins `MULTITASK.MCP_FETCH_ENABLED` off
+until `technical.synaplan.featurePins` turns it back on.
+
 Do not repeat a key that `features.*` or `featurePins` already pins. Synaplan
 5.0.6 ignores `CONFIG_*`, so a complete semver image tag below 5.1.0 fails the
 render when either map is set. `5.0.6-alpine` fails. `5.1.0-rc.1` is accepted.
@@ -212,7 +219,12 @@ edition keeps files in Nextcloud and meetings in Jitsi. Synaplan is **5.10.2**.
   summaries, translations, and chat about a document. It watches a folder or a
   file, and each person connects with their own OAuth grant.
 - The **OpenCloud plugin** (1.2.0) does the same for an OpenCloud: directory
-  watches, and token exchange so the calls stay that person's.
+  watches, and token exchange so the calls stay that person's. That is the
+  journey that starts on a file. A question that starts in Synaplan chat and
+  needs the person's live OpenCloud files uses OpenCloud MCP instead, paired
+  with `technical.synaplan.oidcCloud` on the Synaplan release. The plugin
+  chart does not deploy that server. See
+  [OpenCloud and MCP](https://docs.synaplan.com/index.php/opencloud-mcp).
 - The **synascriber plugin** transcribes Jitsi meetings and writes the notes
   into Synaplan. Jitsi's values file defaults the image it copies the Prosody
   module from to transcriber **5.10.5**. The transcriber Deployment follows

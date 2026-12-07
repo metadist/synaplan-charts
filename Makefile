@@ -93,6 +93,9 @@ check: ## Unit-test the charts; render the Helmfile
 	$(HELM) template charts/synaplan -f ci/synaplan/lint-values-identity-sso.yaml | (! grep -q 'name: REGISTRATION_MODE$$')
 	$(HELM) template charts/synaplan -f ci/synaplan/lint-values-identity-sso.yaml | (! grep -q 'name: TURNSTILE_')
 	MASTER_PASSWORD=check $(HELMFILE) -e standalone --state-values-set technical.synaplan.trustedProxies=10.0.0.8,technical.synaplan.signup.ipLimit=5 -l name=synaplan template | grep -A1 -E 'name: (SYMFONY_TRUSTED_PROXIES|SIGNUP_IP_LIMIT)$$' | grep -c -E 'value: "(10\.0\.0\.8|5)"' | grep -qx 6
+	MASTER_PASSWORD=check $(HELMFILE) -e standalone -l name=synaplan template | (! grep -q 'PLATFORM_LINKS_OIDC_CLOUD_')
+	MASTER_PASSWORD=check $(HELMFILE) -e standalone --state-values-set technical.synaplan.oidcCloud.type=opencloud,technical.synaplan.oidcCloud.url=https://cloud.example.org,technical.synaplan.oidcCloud.clientId=opencloud,technical.synaplan.oidcCloud.mcpUrl=http://opencloud-mcp.cloud.svc:8090/mcp -l name=synaplan template | grep -A1 -E 'name: PLATFORM_LINKS_OIDC_CLOUD_(TYPE|URL|CLIENT_ID|MCP_URL)$$' | grep -c -E 'value: "?(opencloud|https://cloud.example.org|http://opencloud-mcp.cloud.svc:8090/mcp)"?$$' | grep -qx 12
+	(MASTER_PASSWORD=check $(HELMFILE) -e standalone --state-values-set technical.synaplan.oidcCloud.type=opencloud -l name=synaplan template 2>&1 || true) | grep -q 'oidcCloud needs type, url and clientId'
 
 .PHONY: clean
 clean: ## Remove build artifacts

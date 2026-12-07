@@ -322,8 +322,11 @@ Web Speech API is off because it sends audio to the browser vendor.
 
 `technical.synaplan.sovereign: true` allows sign-in only through the identity
 provider (no registration, guest chat or setup wizard) and switches off the
-features that reach the internet. `technical.synaplan.features` and
-`featurePins` still override single ones.
+features that reach the internet, including
+`MULTITASK.MCP_FETCH_ENABLED` and `MULTITASK.MCP_ACTION_ENABLED`.
+`technical.synaplan.features` and `featurePins` still override single ones.
+Chat that calls a paired OpenCloud needs the fetch pin back on; see
+[OpenCloud MCP](#opencloud-mcp).
 
 GPU backends (`technical.triton.mode`, `technical.ollama.mode` or
 `technical.synaplanStt.mode` set to `gpu`) need a node with `nvidia.com/gpu`:
@@ -522,6 +525,63 @@ technical:
       exchangeClientSecretRef: synaplan-opencloud-oidc
       targetAudience: synaplan
 ```
+
+## OpenCloud MCP
+
+A question that starts in Synaplan chat, and needs the files in that person's
+OpenCloud, follows [OpenCloud MCP](https://github.com/opencloud-eu/opencloud-mcp).
+The plugin above is the other journey: the person is already in OpenCloud and
+acts on the file in front of them. Run both when you need both. This Helmfile
+does not install the MCP server; it is a lab project and stays a process you
+run beside OpenCloud.
+
+Pair it on the Synaplan release. The four values become
+`PLATFORM_LINKS_OIDC_CLOUD_TYPE`, `_URL`, `_CLIENT_ID` and `_MCP_URL`. The
+MCP address is the in-cluster URL Synaplan calls. It may be plain HTTP on the
+cluster network. `localhost` is refused.
+
+```yaml
+technical:
+  synaplan:
+    oidcCloud:
+      type: opencloud
+      url: "https://cloud.example.org"
+      clientId: opencloud
+      mcpUrl: "http://opencloud-mcp.cloud.svc.cluster.local:8090/mcp"
+    # sovereign installs pin these off; chat needs the fetch pin back on
+    featurePins:
+      "MULTITASK.MCP_FETCH_ENABLED": true
+```
+
+`internalUrl` and `userClaim` are optional
+(`PLATFORM_LINKS_OIDC_CLOUD_INTERNAL_URL`, `_USER_CLAIM`). A partial block
+fails the render: `type`, `url` and `clientId` belong together, and `type` is
+`opencloud` or `nextcloud`. When the block is set, the release also keeps
+`APP_ENV=prod` and `APP_DEBUG=false`. A later `customization.release.synaplan`
+file that sets `env` replaces that whole list, so repeat these names there.
+
+On a sovereign install the fetch pin above is what lets the planner call the
+server. Leave `MCP.CLIENT_ENABLED` at its seeded on; set it `false` under
+`settings` only to stop every outbound MCP call.
+
+The MCP server itself listens for Streamable HTTP and exchanges the person's
+identity-provider token for an OpenCloud one (RFC 8693). Point
+`OPENCLOUD_URL` at OpenCloud, `OPENCLOUD_MCP_OIDC_ISSUER` at the same issuer
+Synaplan uses, and `OPENCLOUD_MCP_OIDC_CLIENT_ID` at a confidential client
+that may exchange tokens. Set `OPENCLOUD_MCP_OIDC_EXCHANGE_AUDIENCE` to
+OpenCloud's client id and `OPENCLOUD_MCP_OIDC_EXCHANGE_SCOPE` to
+`openid profile email`. Leave the resource metadata unset: Synaplan already
+holds the person's token. The client id has to be an audience of that token,
+which on Keycloak is a role of the client handed out by a client scope, with
+Full Scope Allowed off. `OPENCLOUD_MCP_READ_ONLY=true` offers only tools that
+change nothing. Synaplan still refuses a tool the server marks destructive.
+
+The row appears on **Manage → Connections → MCP Servers** the first time that
+person is signed in through the identity provider. The hint is that the
+administrator set it up and that it uses their sign-in. An API key alone has
+no cloud token, so this path is the signed-in chat. How to ask, and the
+flags, are in
+[OpenCloud and MCP](https://docs.synaplan.com/index.php/opencloud-mcp).
 
 ## Certificates
 
