@@ -32,6 +32,26 @@ values. The Nextcloud app is the `synaplan-nextcloud` chart. The openDesk
 portal tile is the `synaplan-opendesk` chart. Directory watches and a
 person's own identity are in this image (1.2.0) and in Nextcloud app 2.0.0.
 
+## Which OpenCloud integration
+
+Two journeys, two integrations. Install the one the person starts from.
+
+| The person… | Follow |
+| --- | --- |
+| is in OpenCloud and summarizes, translates, or adds the file they are looking at to the knowledge base, including a watch that keeps working while they are away | **this chart** — the token-exchange service and the web extension |
+| is in Synaplan chat and asks about the files in their OpenCloud, as themselves, with no second sign-in | **OpenCloud MCP**, paired on the `synaplan` release (`technical.synaplan.oidcCloud`, Synaplan 6.1.0 or newer) |
+
+This chart does not deploy [OpenCloud MCP](https://github.com/opencloud-eu/opencloud-mcp).
+That server is a separate process beside OpenCloud. Synaplan calls it with
+the signed-in person's identity-provider token; the server exchanges that
+token and reads OpenCloud as that person. The Helmfile key, the flags, and
+the example questions are in
+[OpenCloud and MCP](https://docs.synaplan.com/index.php/opencloud-mcp).
+
+OpenCloud MCP is a lab project of opencloud-eu. Use it to evaluate the chat
+journey. The file actions in this chart are the integration to run for people
+who start in the file browser.
+
 ## Values
 
 | Key | Type | Default | Description |

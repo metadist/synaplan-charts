@@ -287,6 +287,18 @@ settings:
 and uses the third as bookkeeping, so a `CONFIG_*` pin would not take effect.
 Microsoft 365 and Dropbox stay off until those secrets can be imported.
 
+`MCP.CLIENT_ENABLED: false` is the kill switch for every outbound MCP call.
+The seeded value is on. Pairing OpenCloud so chat can look into a person's
+files is not a `settings` key: the Helmfile sets
+`technical.synaplan.oidcCloud`, which becomes
+`PLATFORM_LINKS_OIDC_CLOUD_*` in `env`. That connection is Synaplan 6.1.0
+or newer; the chart default is 5.10.2, so the Helmfile refuses `mcpUrl`
+until `images.synaplan.tag` is new enough. A sovereign install also pins
+`MULTITASK.MCP_FETCH_ENABLED` off; put it back with `featurePins` before
+that chat path runs. The two OpenCloud journeys — the file plugin and this
+paired MCP server — are in
+[OpenCloud and MCP](https://docs.synaplan.com/index.php/opencloud-mcp).
+
 A boolean that `features.*` or `featurePins` already pins must not be repeated
 under `settings`. The feature pin wins, and the render fails on the duplicate.
 
