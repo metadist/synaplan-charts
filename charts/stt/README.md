@@ -132,6 +132,6 @@ networkPolicy:
 | startupProbe | object | `{"failureThreshold":60,"httpGet":{"path":"/health","port":"http"},"periodSeconds":5}` | Startup probe: the model loads in a few seconds; first image pull is not counted |
 | strategy | object | `{"rollingUpdate":{"maxSurge":0,"maxUnavailable":1},"type":"RollingUpdate"}` | Rollout strategy. No surge: an update must not wait for a second free GPU. |
 | tests.image.repository | string | `"curlimages/curl"` | Image for `helm test` |
-| tests.image.tag | string | `"8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93"` | Tag for `helm test`, with its digest (`tag@sha256:...`) |
+| tests.image.tag | string | `"8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"` | Tag for `helm test`, with its digest (`tag@sha256:...`) |
 | tmpSizeLimit | string | `"2Gi"` | Scratch space for ffmpeg conversion (mounted at /tmp; the root filesystem is read-only). |
 | tolerations | list | `[]` | Tolerations, e.g. for tainted GPU nodes |
