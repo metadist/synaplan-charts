@@ -972,6 +972,7 @@ prerelease such as 5.0.6-alpine. A prerelease of 5.1.0 or newer is accepted.
 A tag that is not a complete semver (a branch name, a digest) skips the check.
 A group the application reads from a later release has that release in
 $groupSince, and a key of that group fails the render below it the same way.
+SYSTEM_FLAGS is held there for one key, the cost budget gate.
 */}}
 {{- define "synaplan.settingsEnv" -}}
 {{- $settings := .Values.settings }}
@@ -986,9 +987,12 @@ $groupSince, and a key of that group fails the render below it the same way.
 {{- else if not (kindIs "map" $secrets) }}
 {{- fail "settingSecrets must be a map of BCONFIG name to {name, key} (an existing Secret)" }}
 {{- end }}
-{{- $groups := list "ACCESS" "AGENTS" "BILLING" "BRANDING" "BUNDLE" "COMPUTE" "CONVERSATION_SUMMARY" "DESKTOP_AGENT" "DIGEST" "DOCUMENT_TOOLS" "DROPBOX" "IAM" "M365" "MARKETING_NEWS" "MCP" "MEDIA" "MOBILE" "MULTITASK" "PLATFORM_LINKS" "PROGRESS_NARRATION" "QDRANT_SEARCH" "SAVEDTASKS" "TOOLS" "USAGE_TAXIMETER" "WORKFLOWS" }}
+{{- $groups := list "ACCESS" "AGENTS" "BILLING" "BRANDING" "BUNDLE" "COMPUTE" "CONVERSATION_SUMMARY" "DESKTOP_AGENT" "DIGEST" "DOCUMENT_TOOLS" "DROPBOX" "IAM" "M365" "MARKETING_NEWS" "MCP" "MEDIA" "MOBILE" "MULTITASK" "PLATFORM_LINKS" "PROGRESS_NARRATION" "QDRANT_SEARCH" "SAVEDTASKS" "SYSTEM_FLAGS" "TOOLS" "USAGE_TAXIMETER" "WORKFLOWS" }}
 {{- /* Group -> the first release that reads its CONFIG_* variables, for a group that joined after 5.1.0. This is the one place that holds the number. */}}
-{{- $groupSince := dict "BILLING" "6.3.0" }}
+{{- /* SYSTEM_FLAGS: the application pins the group since 6.1.0. The chart holds it at the first release that reads the cost budget gate (SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED) from the stored switch. An older image decides the gate from COST_BUDGET_GATE_ENABLED alone and would ignore the pin without a word. */}}
+{{- $groupSince := dict "BILLING" "6.3.0" "SYSTEM_FLAGS" "6.3.0" }}
+{{- /* Group -> the reason in the failure, for a group that is held for one key. Any other group says that its release is the first to read CONFIG_<GROUP>_*. */}}
+{{- $groupWhy := dict "SYSTEM_FLAGS" ", the first release that reads the cost budget gate from the stored switch" }}
 {{- /* Keys the application stores encrypted, or that are bookkeeping. A CONFIG_ pin is returned as plaintext and then decrypted, so it can never work. */}}
 {{- $excluded := list "M365.CLIENT_SECRET" "DROPBOX.APP_SECRET" "DIGEST.CURSOR" }}
 {{- /* BCONFIG name behind each features.* pin. A bool there already emits FEATURE_* (or REGISTRATION_ENABLED / GUEST_CHAT_ENABLED), which wins over CONFIG_*. */}}
@@ -1046,7 +1050,7 @@ $groupSince, and a key of that group fails the render below it the same way.
 {{- range $envName, $key := $envSeen }}
 {{- $group := upper (index (splitn "." 2 $key) "_0") }}
 {{- with index $groupSince $group }}
-{{- include "synaplan.requireMinImage" (dict "ctx" $ "what" (printf "settings.%s" $key) "min" . "why" (printf ", the first release that reads CONFIG_%s_*" $group) "leave" (printf "leave %s.* out of settings and settingSecrets" $group)) }}
+{{- include "synaplan.requireMinImage" (dict "ctx" $ "what" (printf "settings.%s" $key) "min" . "why" (index $groupWhy $group | default (printf ", the first release that reads CONFIG_%s_*" $group)) "leave" (printf "leave %s.* out of settings and settingSecrets" $group)) }}
 {{- end }}
 {{- end }}
 # Admin settings (BCONFIG). The application locks each field and names the variable.

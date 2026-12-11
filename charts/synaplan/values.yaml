@@ -291,7 +291,12 @@ featurePins: {}
 # A key that features.* or featurePins already pins is refused too.
 # A semver image tag below 5.1.0 fails the render (5.0.6 ignores CONFIG_*).
 # A group the application reads from a later release fails the render below
-# that release. BILLING is one: see "Seats and billing" in the README.
+# that release. BILLING and SYSTEM_FLAGS are two: see "Seats and billing" in
+# the README.
+# The cost budget gate is set here as SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED,
+# not as COST_BUDGET_GATE_ENABLED under env. The application stores the
+# switch as on at its first start, a stored value replaces that variable,
+# and only this key wins over the stored value.
 #   settings:
 #     "IAM.DIRECTORY_GROUPS_CLAIM": "groups"
 #     "IAM.ADMIN_IMPERSONATION": "audited"

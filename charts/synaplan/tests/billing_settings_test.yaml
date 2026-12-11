@@ -1,6 +1,7 @@
 suite: billing settings
 # BILLING is read from CONFIG_* since the release named for it in $groupSince
-# (templates/_helpers.tpl). The image tags below follow that number.
+# (templates/_helpers.tpl). SYSTEM_FLAGS is held at the release named there
+# for the cost budget gate. The image tags below follow those numbers.
 templates:
   - deployment.yaml
   - worker-deployment.yaml
@@ -189,6 +190,63 @@ tests:
     asserts:
       - notFailedTemplate: {}
 
+  - it: renders the cost budget gate as CONFIG_SYSTEM_FLAGS_* on web, worker and scheduler
+    templates:
+      - deployment.yaml
+      - worker-deployment.yaml
+      - scheduler-deployment.yaml
+    set:
+      settings:
+        SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_SYSTEM_FLAGS_COST_BUDGET_GATE_ENABLED
+            value: "true"
+          count: 1
+
+  - it: renders a cost budget gate that is off as the string false
+    templates:
+      - deployment.yaml
+      - worker-deployment.yaml
+      - scheduler-deployment.yaml
+    set:
+      settings:
+        SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_SYSTEM_FLAGS_COST_BUDGET_GATE_ENABLED
+            value: "false"
+          count: 1
+
+  - it: refuses an older app release for the cost budget gate
+    template: deployment.yaml
+    set:
+      worker:
+        enabled: false
+      scheduler:
+        enabled: false
+      image:
+        tag: 6.2.0
+      settings:
+        SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED: false
+    asserts:
+      - failedTemplate:
+          errorPattern: "settings\\.SYSTEM_FLAGS\\.COST_BUDGET_GATE_ENABLED needs synaplan >= 6\\.3\\.0, the first release that reads the cost budget gate from the stored switch"
+
+  - it: accepts the cost budget gate on the needed app release
+    template: deployment.yaml
+    set:
+      image:
+        tag: 6.3.0
+      settings:
+        SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED: false
+    asserts:
+      - notFailedTemplate: {}
+
   - it: renders the example of an install that sells seats, the Stripe keys from the Secret
     templates:
       - deployment.yaml
@@ -233,6 +291,17 @@ tests:
             name: CONFIG_BILLING_SEAT_MODEL_CLASSES
             value: '{"CORE":["basic","regular"],"EDU":["basic"]}'
           count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_SYSTEM_FLAGS_COST_BUDGET_GATE_ENABLED
+            value: "true"
+          count: 1
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: COST_BUDGET_GATE_ENABLED
+          any: true
       - contains:
           path: spec.template.spec.containers[0].env
           content:
