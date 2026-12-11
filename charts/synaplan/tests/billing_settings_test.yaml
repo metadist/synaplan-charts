@@ -1,0 +1,330 @@
+suite: billing settings
+# BILLING is read from CONFIG_* since the release named for it in $groupSince
+# (templates/_helpers.tpl). SYSTEM_FLAGS is held at the release named there
+# for the cost budget gate. The image tags below follow those numbers.
+templates:
+  - deployment.yaml
+  - worker-deployment.yaml
+  - scheduler-deployment.yaml
+  - init-scripts-configmap.yaml
+  - init-scripts-aux-configmap.yaml
+set:
+  appSecret: test
+  database:
+    password: test
+  image:
+    tag: 6.3.0
+tests:
+  - it: renders a BILLING key as CONFIG_BILLING_* on web, worker and scheduler
+    templates:
+      - deployment.yaml
+      - worker-deployment.yaml
+      - scheduler-deployment.yaml
+    set:
+      settings:
+        BILLING.MARKUP_PERCENT: 2.5
+        BILLING.AUTO_RELOAD: true
+        BILLING.RELOAD_MAX_PER_PERIOD: 3
+        BILLING.RELOAD_TAX_BEHAVIOR: exclusive
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_BILLING_MARKUP_PERCENT
+            value: "2.5"
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_BILLING_AUTO_RELOAD
+            value: "true"
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_BILLING_RELOAD_MAX_PER_PERIOD
+            value: "3"
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_BILLING_RELOAD_TAX_BEHAVIOR
+            value: exclusive
+          count: 1
+
+  - it: renders a map as one line of JSON
+    template: deployment.yaml
+    set:
+      settings:
+        BILLING.SEAT_MODEL_CLASSES:
+          EDU:
+            - basic
+          CORE:
+            - basic
+            - regular
+        BILLING.RELOAD_DEFAULT_EUR:
+          EDU: 10
+          CORE: 30
+          PRO: 50
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_BILLING_SEAT_MODEL_CLASSES
+            value: '{"CORE":["basic","regular"],"EDU":["basic"]}'
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_BILLING_RELOAD_DEFAULT_EUR
+            value: '{"CORE":30,"EDU":10,"PRO":50}'
+          count: 1
+
+  - it: reads a BILLING value from a Secret
+    template: deployment.yaml
+    set:
+      settingSecrets:
+        BILLING.MARKUP_PERCENT:
+          name: synaplan-billing
+          key: markup-percent
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_BILLING_MARKUP_PERCENT
+            valueFrom:
+              secretKeyRef:
+                name: synaplan-billing
+                key: markup-percent
+          count: 1
+
+  - it: refuses an older app release and names the one that is needed
+    template: deployment.yaml
+    set:
+      worker:
+        enabled: false
+      scheduler:
+        enabled: false
+      image:
+        tag: 6.2.0
+      settings:
+        BILLING.MARKUP_PERCENT: 2.5
+    asserts:
+      - failedTemplate:
+          errorPattern: "settings\\.BILLING\\.MARKUP_PERCENT needs synaplan >= 6\\.3\\.0"
+
+  - it: refuses a prerelease of an older app release
+    template: deployment.yaml
+    set:
+      worker:
+        enabled: false
+      scheduler:
+        enabled: false
+      image:
+        tag: 6.2.0-alpine
+      settings:
+        BILLING.MARKUP_PERCENT: 2.5
+    asserts:
+      - failedTemplate:
+          errorPattern: "the first release that reads CONFIG_BILLING_\\*"
+
+  - it: refuses an older app release for a lower-case group
+    template: deployment.yaml
+    set:
+      worker:
+        enabled: false
+      scheduler:
+        enabled: false
+      image:
+        tag: 6.2.0
+      settings:
+        billing.markup_percent: 2.5
+    asserts:
+      - failedTemplate:
+          errorPattern: "the first release that reads CONFIG_BILLING_\\*"
+
+  - it: refuses an older app release for a BILLING value from a Secret
+    template: deployment.yaml
+    set:
+      worker:
+        enabled: false
+      scheduler:
+        enabled: false
+      image:
+        tag: 6.2.0
+      settingSecrets:
+        BILLING.MARKUP_PERCENT:
+          name: synaplan-billing
+          key: markup-percent
+    asserts:
+      - failedTemplate:
+          errorPattern: "the first release that reads CONFIG_BILLING_\\*"
+
+  - it: accepts a prerelease of the needed app release
+    template: deployment.yaml
+    set:
+      image:
+        tag: 6.3.0-rc.1
+      settings:
+        BILLING.MARKUP_PERCENT: 2.5
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: skips the check for a tag that is not a complete semver
+    template: deployment.yaml
+    set:
+      image:
+        tag: latest
+      settings:
+        BILLING.MARKUP_PERCENT: 2.5
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: asks no other group for that release
+    template: deployment.yaml
+    set:
+      image:
+        tag: 6.2.0
+      settings:
+        IAM.EVERYONE_SHARES: admins_only
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: renders the cost budget gate as CONFIG_SYSTEM_FLAGS_* on web, worker and scheduler
+    templates:
+      - deployment.yaml
+      - worker-deployment.yaml
+      - scheduler-deployment.yaml
+    set:
+      settings:
+        SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_SYSTEM_FLAGS_COST_BUDGET_GATE_ENABLED
+            value: "true"
+          count: 1
+
+  - it: renders a cost budget gate that is off as the string false
+    templates:
+      - deployment.yaml
+      - worker-deployment.yaml
+      - scheduler-deployment.yaml
+    set:
+      settings:
+        SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_SYSTEM_FLAGS_COST_BUDGET_GATE_ENABLED
+            value: "false"
+          count: 1
+
+  - it: refuses an older app release for the cost budget gate
+    template: deployment.yaml
+    set:
+      worker:
+        enabled: false
+      scheduler:
+        enabled: false
+      image:
+        tag: 6.2.0
+      settings:
+        SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED: false
+    asserts:
+      - failedTemplate:
+          errorPattern: "settings\\.SYSTEM_FLAGS\\.COST_BUDGET_GATE_ENABLED needs synaplan >= 6\\.3\\.0, the first release that reads the cost budget gate from the stored switch"
+
+  - it: accepts the cost budget gate on the needed app release
+    template: deployment.yaml
+    set:
+      image:
+        tag: 6.3.0
+      settings:
+        SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED: false
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: renders the example of an install that sells seats, the Stripe keys from the Secret
+    templates:
+      - deployment.yaml
+      - worker-deployment.yaml
+      - scheduler-deployment.yaml
+    values:
+      - ../../../ci/synaplan/lint-values-seats-stripe.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STRIPE_SECRET_KEY
+            valueFrom:
+              secretKeyRef:
+                name: synaplan-stripe
+                key: secret-key
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STRIPE_WEBHOOK_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: synaplan-stripe
+                key: webhook-secret
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STRIPE_PRICE_EDU
+            value: price_test_edu
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PLAN_BUDGET_CORE
+            value: "10"
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_BILLING_SEAT_MODEL_CLASSES
+            value: '{"CORE":["basic","regular"],"EDU":["basic"]}'
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_SYSTEM_FLAGS_COST_BUDGET_GATE_ENABLED
+            value: "true"
+          count: 1
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: COST_BUDGET_GATE_ENABLED
+          any: true
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: APP_ENV
+            value: prod
+          count: 1
+
+  - it: renders the example of an install without Stripe
+    templates:
+      - deployment.yaml
+      - worker-deployment.yaml
+      - scheduler-deployment.yaml
+    values:
+      - ../../../ci/synaplan/lint-values-seats-directory.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PLAN_BUDGET_EDU
+            value: "0"
+          count: 1
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: STRIPE_SECRET_KEY
+          any: true

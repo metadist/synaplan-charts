@@ -308,6 +308,164 @@ Synaplan 5.0.6 does not read `CONFIG_*`. The render fails when `image.tag`
 fails too. A prerelease of 5.1.0 or newer (`5.1.0-rc.1`) is accepted. A tag
 that is not a complete semver skips that check.
 
+### Seats and billing (synaplan >= 6.3.0)
+
+An install that sells seats is set from the values file alone. Nobody opens
+an admin page for it, and nobody runs SQL. The values have two homes:
+
+- `env` carries the variables the application reads as they are: the Stripe
+  keys, the Stripe price id of each level (`STRIPE_PRICE_<LEVEL>`),
+  `BILLING_PAY_FIRST`, and what a seat shows and includes
+  (`PLAN_PRICE_<LEVEL>`, `PLAN_BUDGET_<LEVEL>`, `PLAN_ACTIVE_<LEVEL>`).
+  `<LEVEL>` is `EDU`, `CORE`, `PRO`, `LPRO`, `TEAM` or `BUSINESS`.
+- `settings` carries the billing settings the application stores in the
+  database, keyed `BILLING.<SETTING>`: the markup, the reload limits, the
+  model rules of a seat. The chart emits `CONFIG_BILLING_<SETTING>`, and that
+  value wins over the stored one. A map is sent as one line of JSON. The cost
+  budget gate is a `settings` key too:
+  `SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED`.
+
+The cost budget gate refuses a new chat turn once the budget of the person's
+level is used up. Set it under `settings`, not under `env`. The application
+stores the switch as on at its first start, and a stored value replaces the
+`COST_BUDGET_GATE_ENABLED` variable: `COST_BUDGET_GATE_ENABLED=false` under
+`env` no longer keeps the gate off. Only the `settings` key wins over the
+stored value. The chart emits it as
+`CONFIG_SYSTEM_FLAGS_COST_BUDGET_GATE_ENABLED`, and `false` is sent as the
+string `false`.
+
+The Stripe keys come from an existing Secret through `valueFrom`. Never write
+them into a values file. A list under `env` replaces the chart's own list, so
+repeat `APP_ENV` and `APP_DEBUG` in it.
+
+`BILLING.*` needs Synaplan 6.3.0, the first release that reads
+`CONFIG_BILLING_*`. `SYSTEM_FLAGS.*` needs it too: it is the first release
+that reads the cost budget gate from the stored switch. An older release
+decides the gate from `COST_BUDGET_GATE_ENABLED` under `env` and ignores the
+`settings` key. The render fails when `image.tag` (or the chart
+`appVersion`, when the tag is empty) is a complete semver below it, by the
+same rule as for `settings` above. Set `image.tag` while the chart
+`appVersion` is older. The chart checks the group, not each key, and it does
+not check `env`: the application ignores a name its release does not know.
+The table "Seats and billing" in
+[docs/CONFIGURATION.md](https://github.com/metadist/synaplan/blob/main/docs/CONFIGURATION.md)
+lists the names a release reads. Run a release that lists every name you set.
+
+```yaml
+# Sells seats. Every id is a placeholder.
+image:
+  tag: "<release>"  # a release that reads every name below
+publicUrl: "https://synaplan.example.com"
+env:
+  - name: APP_ENV
+    value: "prod"
+  - name: APP_DEBUG
+    value: "false"
+  # Stripe keys, from the Secret below
+  - name: STRIPE_SECRET_KEY
+    valueFrom:
+      secretKeyRef:
+        name: synaplan-stripe
+        key: secret-key
+  - name: STRIPE_WEBHOOK_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: synaplan-stripe
+        key: webhook-secret
+  - name: STRIPE_PUBLISHABLE_KEY
+    valueFrom:
+      secretKeyRef:
+        name: synaplan-stripe
+        key: publishable-key
+  # The price id maps a paid subscription to its level.
+  # A level without one is not sold.
+  - name: STRIPE_PRICE_EDU
+    value: "price_test_edu"
+  - name: STRIPE_PRICE_CORE
+    value: "price_test_core"
+  - name: STRIPE_PRICE_PRO
+    value: "price_test_pro"
+  - name: STRIPE_PRICE_LPRO
+    value: "price_test_lpro"
+  - name: STRIPE_PRICE_TEAM
+    value: "price_test_team"
+  - name: STRIPE_PRICE_BUSINESS
+    value: "price_test_business"
+  # A person without an account pays first
+  - name: BILLING_PAY_FIRST
+    value: "true"
+  # What a seat shows (price a month) and includes (budget a month)
+  - name: PLAN_PRICE_EDU
+    value: "10"
+  - name: PLAN_BUDGET_EDU
+    value: "3"
+  - name: PLAN_PRICE_CORE
+    value: "30"
+  - name: PLAN_BUDGET_CORE
+    value: "10"
+  - name: PLAN_PRICE_PRO
+    value: "50"
+  - name: PLAN_BUDGET_PRO
+    value: "20"
+  # BUSINESS is not offered
+  - name: PLAN_ACTIVE_BUSINESS
+    value: "false"
+settings:
+  # A new chat turn is refused once the budget is used up
+  "SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED": true
+  "BILLING.MARKUP_PERCENT": 2.5
+  "BILLING.AUTO_RELOAD": true
+  "BILLING.RELOAD_MAX_PER_PERIOD": 3
+  "BILLING.SEAT_MODEL_RULES": true
+  "BILLING.SEAT_MODEL_CLASSES":
+    EDU: [basic]
+    CORE: [basic, regular]
+```
+
+```bash
+kubectl create secret generic synaplan-stripe \
+  --from-literal=secret-key=<Stripe secret key> \
+  --from-literal=webhook-secret=<Stripe webhook signing secret> \
+  --from-literal=publishable-key=<Stripe publishable key>
+```
+
+`PLAN_PRICE_<LEVEL>` is the price the plan page shows. The charge itself is
+the Stripe price. A `PLAN_BUDGET_<LEVEL>` of `0` means no limit. The `PLAN_*`
+variables are applied at every start. Taking one away does not bring an old
+value back: the plan keeps the last value until another is set.
+
+A value set here cannot be changed by a click. To stop automatic reloads,
+the model rules of a seat or the cost budget gate, set `BILLING.AUTO_RELOAD`,
+`BILLING.SEAT_MODEL_RULES` or `SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED` to
+`false` here and roll out.
+
+Without Stripe nobody is charged, and no chat turn is refused at the budget.
+API calls and background runs still stop at the budget of the person's
+level. An install whose people come from the directory lifts that limit with
+a budget of 0. Which person holds which seat is data in Synaplan, granted by
+an administrator. The chart does not set it.
+
+```yaml
+# No Stripe. People sign in through the directory. The EDU seat has no limit.
+image:
+  tag: "<release>"  # a release that reads PLAN_*
+publicUrl: "https://synaplan.example.com"
+features:
+  registration: false
+oidc:
+  enabled: true
+  issuerURI: "https://idp.example.com/realms/synaplan"
+  clientId: synaplan
+  clientSecretRef: synaplan-oidc-credentials
+env:
+  - name: APP_ENV
+    value: "prod"
+  - name: APP_DEBUG
+    value: "false"
+  - name: PLAN_BUDGET_EDU
+    value: "0"
+```
+
 ### Capacity and probes (synaplan >= 5.6.0)
 
 Each Synaplan pod runs a small watchdog next to PHP. It listens on port 8098

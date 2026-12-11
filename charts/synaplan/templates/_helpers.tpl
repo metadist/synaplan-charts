@@ -970,6 +970,9 @@ field. 5.0.6 ignores those variables, so a semver tag below 5.1.0 fails the
 render instead of installing a pin that does nothing. That includes an older
 prerelease such as 5.0.6-alpine. A prerelease of 5.1.0 or newer is accepted.
 A tag that is not a complete semver (a branch name, a digest) skips the check.
+A group the application reads from a later release has that release in
+$groupSince, and a key of that group fails the render below it the same way.
+SYSTEM_FLAGS is held there for one key, the cost budget gate.
 */}}
 {{- define "synaplan.settingsEnv" -}}
 {{- $settings := .Values.settings }}
@@ -984,7 +987,12 @@ A tag that is not a complete semver (a branch name, a digest) skips the check.
 {{- else if not (kindIs "map" $secrets) }}
 {{- fail "settingSecrets must be a map of BCONFIG name to {name, key} (an existing Secret)" }}
 {{- end }}
-{{- $groups := list "ACCESS" "AGENTS" "BRANDING" "BUNDLE" "COMPUTE" "CONVERSATION_SUMMARY" "DESKTOP_AGENT" "DIGEST" "DOCUMENT_TOOLS" "DROPBOX" "IAM" "M365" "MARKETING_NEWS" "MCP" "MEDIA" "MOBILE" "MULTITASK" "PLATFORM_LINKS" "PROGRESS_NARRATION" "QDRANT_SEARCH" "SAVEDTASKS" "TOOLS" "USAGE_TAXIMETER" "WORKFLOWS" }}
+{{- $groups := list "ACCESS" "AGENTS" "BILLING" "BRANDING" "BUNDLE" "COMPUTE" "CONVERSATION_SUMMARY" "DESKTOP_AGENT" "DIGEST" "DOCUMENT_TOOLS" "DROPBOX" "IAM" "M365" "MARKETING_NEWS" "MCP" "MEDIA" "MOBILE" "MULTITASK" "PLATFORM_LINKS" "PROGRESS_NARRATION" "QDRANT_SEARCH" "SAVEDTASKS" "SYSTEM_FLAGS" "TOOLS" "USAGE_TAXIMETER" "WORKFLOWS" }}
+{{- /* Group -> the first release that reads its CONFIG_* variables, for a group that joined after 5.1.0. This is the one place that holds the number. */}}
+{{- /* SYSTEM_FLAGS: the application pins the group since 6.1.0. The chart holds it at the first release that reads the cost budget gate (SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED) from the stored switch. An older image decides the gate from COST_BUDGET_GATE_ENABLED alone and would ignore the pin without a word. */}}
+{{- $groupSince := dict "BILLING" "6.3.0" "SYSTEM_FLAGS" "6.3.0" }}
+{{- /* Group -> the reason in the failure, for a group that is held for one key. Any other group says that its release is the first to read CONFIG_<GROUP>_*. */}}
+{{- $groupWhy := dict "SYSTEM_FLAGS" ", the first release that reads the cost budget gate from the stored switch" }}
 {{- /* Keys the application stores encrypted, or that are bookkeeping. A CONFIG_ pin is returned as plaintext and then decrypted, so it can never work. */}}
 {{- $excluded := list "M365.CLIENT_SECRET" "DROPBOX.APP_SECRET" "DIGEST.CURSOR" }}
 {{- /* BCONFIG name behind each features.* pin. A bool there already emits FEATURE_* (or REGISTRATION_ENABLED / GUEST_CHAT_ENABLED), which wins over CONFIG_*. */}}
@@ -1037,6 +1045,13 @@ A tag that is not a complete semver (a branch name, a digest) skips the check.
 {{- /* Full semver only. A prefix match would send 5.0.6_branch into semverCompare, which aborts the render. A constraint without a prerelease ignores prereleases, so >=5.1.0-0 is what rejects 5.0.6-alpine and still accepts 5.1.0-rc.1. */}}
 {{- if and (regexMatch `^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$` $tag) (not (semverCompare ">=5.1.0-0" $tag)) }}
 {{- fail (printf "settings / settingSecrets need synaplan >= 5.1.0 (the release that reads CONFIG_<GROUP>_<SETTING>); effective image tag is %q, which ignores them. Set image.tag to 5.1.0 or newer (a 5.1.0 prerelease is accepted; 5.0.6-alpine is not), or leave settings empty." $tag) }}
+{{- end }}
+{{- /* An older image ignores the pin of a later group. Same rule as above: a complete semver is compared with a prerelease-aware minimum. */}}
+{{- range $envName, $key := $envSeen }}
+{{- $group := upper (index (splitn "." 2 $key) "_0") }}
+{{- with index $groupSince $group }}
+{{- include "synaplan.requireMinImage" (dict "ctx" $ "what" (printf "settings.%s" $key) "min" . "why" (index $groupWhy $group | default (printf ", the first release that reads CONFIG_%s_*" $group)) "leave" (printf "leave %s.* out of settings and settingSecrets" $group)) }}
+{{- end }}
 {{- end }}
 # Admin settings (BCONFIG). The application locks each field and names the variable.
 {{- range $key := keys $rendered | sortAlpha }}

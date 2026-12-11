@@ -46,6 +46,13 @@ make all
 - **helm-docs version**: This project uses helm-docs v1.14.2 with `--skip-version-footer` flag. The version footer is disabled in templates.
 - **Model names are immutable**: DO NOT change the names of deployed models (mistral-7b-instruct-v0.3, mistral-streaming, mistral-cpu).
 - **Environments**: `helmfile/environments/` holds `default` (Synaplan's own values) and the examples `standalone` (a cluster of its own) and `opendesk` (next to a running openDesk), each with the model backend switch. Any other environment directory is gitignored. Do not reference non-existent `prod` or `dev` environments.
+- **Every application setting is reachable from values.** Partners
+  configure the whole instance from this chart. When the application
+  gains a setting, the chart gains the way to set it: a named value, or
+  its group in `synaplan.settingsEnv`, with the gate of the release that
+  reads it and a helm-unittest case. Keep the group list in
+  `_helpers.tpl` level with `ConfigEnvOverride::OVERRIDABLE_GROUPS` in
+  `metadist/synaplan`.
 
 ## CI Pipeline
 
