@@ -1,0 +1,23 @@
+# An install without Stripe: nobody is charged. People sign in through the
+# directory, and the EDU seat has no budget limit (0 = no limit).
+appSecret: lint
+database:
+  password: lint
+image:
+  tag: latest
+publicUrl: https://synaplan.example.test
+features:
+  registration: false
+oidc:
+  enabled: true
+  issuerURI: https://idp.example.test/realms/synaplan
+  clientId: synaplan
+  clientSecretRef: synaplan-oidc-credentials
+env:
+  # env replaces the chart's list, so its two defaults are repeated.
+  - name: APP_ENV
+    value: "prod"
+  - name: APP_DEBUG
+    value: "false"
+  - name: PLAN_BUDGET_EDU
+    value: "0"

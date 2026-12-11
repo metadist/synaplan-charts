@@ -290,6 +290,8 @@ featurePins: {}
 #   M365.CLIENT_SECRET, DROPBOX.APP_SECRET, DIGEST.CURSOR
 # A key that features.* or featurePins already pins is refused too.
 # A semver image tag below 5.1.0 fails the render (5.0.6 ignores CONFIG_*).
+# A group the application reads from a later release fails the render below
+# that release. BILLING is one: see "Seats and billing" in the README.
 #   settings:
 #     "IAM.DIRECTORY_GROUPS_CLAIM": "groups"
 #     "IAM.ADMIN_IMPERSONATION": "audited"

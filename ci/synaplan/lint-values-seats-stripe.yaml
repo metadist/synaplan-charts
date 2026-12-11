@@ -1,0 +1,68 @@
+# An install that sells seats, set from values alone: the Stripe keys from an
+# existing Secret, the price ids, the plan rows and the billing settings.
+# Every id is a fake. The render must not contain a Stripe key.
+appSecret: lint
+database:
+  password: lint
+image:
+  tag: latest
+publicUrl: https://synaplan.example.test
+env:
+  # env replaces the chart's list, so its two defaults are repeated.
+  - name: APP_ENV
+    value: "prod"
+  - name: APP_DEBUG
+    value: "false"
+  - name: STRIPE_SECRET_KEY
+    valueFrom:
+      secretKeyRef:
+        name: synaplan-stripe
+        key: secret-key
+  - name: STRIPE_WEBHOOK_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: synaplan-stripe
+        key: webhook-secret
+  - name: STRIPE_PUBLISHABLE_KEY
+    valueFrom:
+      secretKeyRef:
+        name: synaplan-stripe
+        key: publishable-key
+  - name: STRIPE_PRICE_EDU
+    value: "price_test_edu"
+  - name: STRIPE_PRICE_CORE
+    value: "price_test_core"
+  - name: STRIPE_PRICE_PRO
+    value: "price_test_pro"
+  - name: STRIPE_PRICE_LPRO
+    value: "price_test_lpro"
+  - name: STRIPE_PRICE_TEAM
+    value: "price_test_team"
+  - name: STRIPE_PRICE_BUSINESS
+    value: "price_test_business"
+  - name: COST_BUDGET_GATE_ENABLED
+    value: "true"
+  - name: BILLING_PAY_FIRST
+    value: "true"
+  - name: PLAN_PRICE_EDU
+    value: "10"
+  - name: PLAN_BUDGET_EDU
+    value: "3"
+  - name: PLAN_PRICE_CORE
+    value: "30"
+  - name: PLAN_BUDGET_CORE
+    value: "10"
+  - name: PLAN_PRICE_PRO
+    value: "50"
+  - name: PLAN_BUDGET_PRO
+    value: "20"
+  - name: PLAN_ACTIVE_BUSINESS
+    value: "false"
+settings:
+  "BILLING.MARKUP_PERCENT": 2.5
+  "BILLING.AUTO_RELOAD": true
+  "BILLING.RELOAD_MAX_PER_PERIOD": 3
+  "BILLING.SEAT_MODEL_RULES": true
+  "BILLING.SEAT_MODEL_CLASSES":
+    EDU: [basic]
+    CORE: [basic, regular]
