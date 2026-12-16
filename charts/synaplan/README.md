@@ -483,6 +483,7 @@ openDesk, is the [Helmfile](../../helmfile/).
 | apiKeys.braveSearch | string | `""` |  |
 | apiKeys.googleGemini | string | `""` |  |
 | apiKeys.groq | string | `""` |  |
+| apiKeys.hetzner | string | `""` | Hetzner Inference API token (`hit_…`), models hosted in Germany and Finland. Needs synaplan with the Hetzner provider; older images ignore it. |
 | apiKeys.huggingface | string | `""` |  |
 | apiKeys.openai | string | `""` |  |
 | apiKeysSecretRef | string | `""` |  |

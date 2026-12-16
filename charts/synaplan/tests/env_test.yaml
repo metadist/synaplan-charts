@@ -7,6 +7,35 @@ set:
   database:
     password: test
 tests:
+  - it: sends the Hetzner key as a plain value
+    template: deployment.yaml
+    set:
+      apiKeys:
+        hetzner: hit_fake-test-token
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HETZNER_API_KEY
+            value: hit_fake-test-token
+          count: 1
+
+  - it: reads the Hetzner key from the API key Secret
+    template: deployment.yaml
+    set:
+      apiKeysSecretRef: synaplan-api-keys
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HETZNER_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: synaplan-api-keys
+                key: hetzner-api-key
+                optional: true
+          count: 1
+
   - it: emits each URL of a neighbour service once
     template: deployment.yaml
     set:

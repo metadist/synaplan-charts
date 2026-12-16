@@ -672,7 +672,7 @@ role deployments add SYNAPLAN_ROLE on top.
 - name: MAILER_DSN
   value: {{ .Values.mailerDsn | quote }}
 # AI Provider API Keys
-{{- range $env, $key := dict "ANTHROPIC_API_KEY" "anthropic" "OPENAI_API_KEY" "openai" "GROQ_API_KEY" "groq" "GOOGLE_GEMINI_API_KEY" "googleGemini" "BRAVE_SEARCH_API_KEY" "braveSearch" "HUGGINGFACE_API_KEY" "huggingface" }}
+{{- range $env, $key := dict "ANTHROPIC_API_KEY" "anthropic" "OPENAI_API_KEY" "openai" "GROQ_API_KEY" "groq" "GOOGLE_GEMINI_API_KEY" "googleGemini" "BRAVE_SEARCH_API_KEY" "braveSearch" "HUGGINGFACE_API_KEY" "huggingface" "HETZNER_API_KEY" "hetzner" }}
 - name: {{ $env }}
   {{- if $.Values.apiKeysSecretRef }}
   valueFrom:

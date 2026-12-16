@@ -26,6 +26,8 @@ apiKeys:
   googleGemini: ""
   braveSearch: ""
   huggingface: ""
+  # -- Hetzner Inference API token (`hit_…`), models hosted in Germany and Finland. Needs synaplan with the Hetzner provider; older images ignore it.
+  hetzner: ""
 
 # Option 2: Reference existing secrets (recommended for production)
 # Create secret: kubectl create secret generic synaplan-api-keys \
@@ -34,7 +36,8 @@ apiKeys:
 #   --from-literal=groq-api-key=YOUR_KEY \
 #   --from-literal=google-gemini-api-key=YOUR_KEY \
 #   --from-literal=brave-search-api-key=YOUR_KEY \
-#   --from-literal=huggingface-api-key=YOUR_KEY
+#   --from-literal=huggingface-api-key=YOUR_KEY \
+#   --from-literal=hetzner-api-key=YOUR_KEY
 # Then set: apiKeysSecretRef: "synaplan-api-keys"
 apiKeysSecretRef: ""
 
