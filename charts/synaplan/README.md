@@ -479,12 +479,29 @@ openDesk, is the [Helmfile](../../helmfile/).
 |-----|------|---------|-------------|
 | additionalInitContainers | list | `[]` |  |
 | affinity | object | `{}` |  |
-| apiKeys.anthropic | string | `""` |  |
-| apiKeys.braveSearch | string | `""` |  |
-| apiKeys.googleGemini | string | `""` |  |
-| apiKeys.groq | string | `""` |  |
-| apiKeys.huggingface | string | `""` |  |
-| apiKeys.openai | string | `""` |  |
+| apiKeys.a2agent | string | `""` | A2Agent. Sent as A2AGENT_API_KEY. |
+| apiKeys.anthropic | string | `""` | Anthropic (Claude). Sent as ANTHROPIC_API_KEY. |
+| apiKeys.braveSearch | string | `""` | Brave Search (web search). Sent as BRAVE_SEARCH_API_KEY. |
+| apiKeys.cerebras | string | `""` | Cerebras. Sent as CEREBRAS_API_KEY. |
+| apiKeys.cloudflareAccountId | string | `""` | Cloudflare account id for Workers AI embeddings; needs cloudflareApiToken too. Sent as CLOUDFLARE_ACCOUNT_ID. |
+| apiKeys.cloudflareApiToken | string | `""` | Cloudflare API token with Workers AI access. Sent as CLOUDFLARE_API_TOKEN. |
+| apiKeys.elevenlabs | string | `""` | ElevenLabs (text to speech). Sent as ELEVENLABS_API_KEY. |
+| apiKeys.googleGemini | string | `""` | Google Gemini. Sent as GOOGLE_GEMINI_API_KEY. |
+| apiKeys.groq | string | `""` | Groq. Sent as GROQ_API_KEY. |
+| apiKeys.hetzner | string | `""` | Hetzner Inference API token (`hit_…`), models hosted in Germany and Finland. Sent as HETZNER_API_KEY. |
+| apiKeys.higgsfield | string | `""` | Higgsfield key (media); needs higgsfieldSecret too. Sent as HIGGSFIELD_API_KEY. |
+| apiKeys.higgsfieldSecret | string | `""` | Higgsfield secret, the second half of the Higgsfield credential. Sent as HIGGSFIELD_API_SECRET. |
+| apiKeys.huggingface | string | `""` | Hugging Face. Sent as HUGGINGFACE_API_KEY. |
+| apiKeys.llmtr | string | `""` | LLMTR. Sent as LLMTR_API_KEY. |
+| apiKeys.meta | string | `""` | Meta Llama API. Sent as META_API_KEY. |
+| apiKeys.mistral | string | `""` | Mistral AI. Sent as MISTRAL_API_KEY. |
+| apiKeys.openai | string | `""` | OpenAI. Sent as OPENAI_API_KEY. |
+| apiKeys.openrouter | string | `""` | OpenRouter. Sent as OPENROUTER_API_KEY. |
+| apiKeys.scaleway | string | `""` | Scaleway Generative APIs. Sent as SCALEWAY_API_KEY. |
+| apiKeys.tensorx | string | `""` | TensorX. Sent as TENSORX_API_KEY. |
+| apiKeys.thehive | string | `""` | TheHive (media). Sent as THEHIVE_API_KEY. |
+| apiKeys.trustedTokens | string | `""` | Trusted Tokens. Sent as TRUSTEDTOKENS_API_KEY. |
+| apiKeys.xai | string | `""` | xAI (Grok). Sent as XAI_API_KEY. |
 | apiKeysSecretRef | string | `""` |  |
 | appSecret | string | `""` | Option 1: the value, kept in the Secret <fullname>-credentials. Empty: the value already in that Secret; the render fails without one. |
 | appSecretRef | string | `""` | Option 2: name of an existing Secret holding the value under key app-secret. Takes precedence over appSecret. |

@@ -671,18 +671,27 @@ role deployments add SYNAPLAN_ROLE on top.
 # Mailer configuration
 - name: MAILER_DSN
   value: {{ .Values.mailerDsn | quote }}
-# AI Provider API Keys
-{{- range $env, $key := dict "ANTHROPIC_API_KEY" "anthropic" "OPENAI_API_KEY" "openai" "GROQ_API_KEY" "groq" "GOOGLE_GEMINI_API_KEY" "googleGemini" "BRAVE_SEARCH_API_KEY" "braveSearch" "HUGGINGFACE_API_KEY" "huggingface" }}
+# AI provider API keys. A name `env` sets is left to `env`; an empty plain
+# value is not sent, so a key an admin stored stays in use.
+{{- $ownEnv := list }}
+{{- range .Values.env }}{{- $ownEnv = append $ownEnv .name }}{{- end }}
+{{- range list (list "ANTHROPIC_API_KEY" "anthropic" "anthropic-api-key") (list "OPENAI_API_KEY" "openai" "openai-api-key") (list "GROQ_API_KEY" "groq" "groq-api-key") (list "GOOGLE_GEMINI_API_KEY" "googleGemini" "google-gemini-api-key") (list "MISTRAL_API_KEY" "mistral" "mistral-api-key") (list "XAI_API_KEY" "xai" "xai-api-key") (list "META_API_KEY" "meta" "meta-api-key") (list "CEREBRAS_API_KEY" "cerebras" "cerebras-api-key") (list "TRUSTEDTOKENS_API_KEY" "trustedTokens" "trustedtokens-api-key") (list "A2AGENT_API_KEY" "a2agent" "a2agent-api-key") (list "HUGGINGFACE_API_KEY" "huggingface" "huggingface-api-key") (list "SCALEWAY_API_KEY" "scaleway" "scaleway-api-key") (list "LLMTR_API_KEY" "llmtr" "llmtr-api-key") (list "TENSORX_API_KEY" "tensorx" "tensorx-api-key") (list "OPENROUTER_API_KEY" "openrouter" "openrouter-api-key") (list "HETZNER_API_KEY" "hetzner" "hetzner-api-key") (list "THEHIVE_API_KEY" "thehive" "thehive-api-key") (list "HIGGSFIELD_API_KEY" "higgsfield" "higgsfield-api-key") (list "HIGGSFIELD_API_SECRET" "higgsfieldSecret" "higgsfield-api-secret") (list "ELEVENLABS_API_KEY" "elevenlabs" "elevenlabs-api-key") (list "CLOUDFLARE_ACCOUNT_ID" "cloudflareAccountId" "cloudflare-account-id") (list "CLOUDFLARE_API_TOKEN" "cloudflareApiToken" "cloudflare-api-token") (list "BRAVE_SEARCH_API_KEY" "braveSearch" "brave-search-api-key") }}
+{{- $env := index . 0 }}
+{{- if not (has $env $ownEnv) }}
+{{- if $.Values.apiKeysSecretRef }}
 - name: {{ $env }}
-  {{- if $.Values.apiKeysSecretRef }}
   valueFrom:
     secretKeyRef:
       name: {{ $.Values.apiKeysSecretRef | quote }}
-      key: {{ $key | kebabcase | printf "%s-api-key" | quote }}
+      key: {{ index . 2 | quote }}
       optional: true
-  {{- else }}
-  value: {{ index $.Values.apiKeys $key | quote }}
-  {{- end }}
+{{- else }}
+{{- with index ($.Values.apiKeys | default dict) (index . 1) }}
+- name: {{ $env }}
+  value: {{ . | quote }}
+{{- end }}
+{{- end }}
+{{- end }}
 {{- end }}
 {{- if .Values.oidc.enabled }}
 # OIDC Authentication
