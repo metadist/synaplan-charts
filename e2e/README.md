@@ -16,6 +16,13 @@ The suite overrides as little as possible: the cluster is built to fit the
 deployment (its ingress controller, its certificates), not the other way
 round.
 
+openDesk's images are pulled into the k3s node before `helmfile sync`,
+four at a time. A pull from `registry.opencode.de` often outlasts Helm's
+five-minute wait and a Deployment's progress deadline, and Helm then
+reports the release as failed while the image is still downloading.
+`helmfile sync --timeout 1200` covers an image the render did not name.
+The openDesk job allows 90 minutes for that pull plus the suite.
+
 ## What this suite does not run
 
 Three ideas from the original plan stay out, on purpose.
