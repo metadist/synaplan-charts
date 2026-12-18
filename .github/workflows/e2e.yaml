@@ -54,7 +54,8 @@ jobs:
   e2e:
     name: E2E
     runs-on: ${{ inputs.environment == 'opendesk' && 'ubuntu-latest-m' || 'ubuntu-latest' }}
-    timeout-minutes: 60
+    # openDesk spends most of this pulling images from registry.opencode.de.
+    timeout-minutes: 90
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
