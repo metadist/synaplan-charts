@@ -64,6 +64,15 @@ prefetch_images() {
     | sed -E 's/^image:[[:space:]]*"?//' \
     | grep -E '^[^[:space:]]+/[^[:space:]]+(:|@)' \
     | grep -v '{{' \
+    | while read -r image; do
+        host=${image%%/*}
+        # containerd takes the first segment as the registry when it has no
+        # dot. Docker Hub names (apache/tika, curlimages/curl) need docker.io.
+        case $host in
+          *.*|localhost|*:* ) printf '%s\n' "$image" ;;
+          *) printf 'docker.io/%s\n' "$image" ;;
+        esac
+      done \
     | sort -u)
   rm -f "$rendered"
   if [ "${#images[@]}" -eq 0 ]; then
