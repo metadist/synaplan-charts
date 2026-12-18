@@ -7,6 +7,117 @@ set:
   database:
     password: test
 tests:
+  - it: sends a provider key given as a plain value
+    template: deployment.yaml
+    set:
+      apiKeys:
+        hetzner: hit_fake-test-token
+        tensorx: fake-tensorx-key
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HETZNER_API_KEY
+            value: hit_fake-test-token
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TENSORX_API_KEY
+            value: fake-tensorx-key
+          count: 1
+
+  - it: leaves out an empty plain key, so a key an admin stored stays in use
+    template: deployment.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPENROUTER_API_KEY
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ANTHROPIC_API_KEY
+          any: true
+
+  - it: reads every provider key from the API key Secret
+    template: deployment.yaml
+    set:
+      apiKeysSecretRef: synaplan-api-keys
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ANTHROPIC_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: synaplan-api-keys
+                key: anthropic-api-key
+                optional: true
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GOOGLE_GEMINI_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: synaplan-api-keys
+                key: google-gemini-api-key
+                optional: true
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HETZNER_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: synaplan-api-keys
+                key: hetzner-api-key
+                optional: true
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HIGGSFIELD_API_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: synaplan-api-keys
+                key: higgsfield-api-secret
+                optional: true
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CLOUDFLARE_API_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: synaplan-api-keys
+                key: cloudflare-api-token
+                optional: true
+          count: 1
+
+  - it: leaves a provider key that env sets to env
+    template: deployment.yaml
+    set:
+      apiKeysSecretRef: synaplan-api-keys
+      env:
+        - name: TENSORX_API_KEY
+          value: from-env
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TENSORX_API_KEY
+          any: true
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TENSORX_API_KEY
+            value: from-env
+          count: 1
+
   - it: emits each URL of a neighbour service once
     template: deployment.yaml
     set:

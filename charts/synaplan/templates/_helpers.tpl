@@ -671,18 +671,27 @@ role deployments add SYNAPLAN_ROLE on top.
 # Mailer configuration
 - name: MAILER_DSN
   value: {{ .Values.mailerDsn | quote }}
-# AI Provider API Keys
-{{- range $env, $key := dict "ANTHROPIC_API_KEY" "anthropic" "OPENAI_API_KEY" "openai" "GROQ_API_KEY" "groq" "GOOGLE_GEMINI_API_KEY" "googleGemini" "BRAVE_SEARCH_API_KEY" "braveSearch" "HUGGINGFACE_API_KEY" "huggingface" }}
+# AI provider API keys. A name `env` sets is left to `env`; an empty plain
+# value is not sent, so a key an admin stored stays in use.
+{{- $ownEnv := list }}
+{{- range .Values.env }}{{- $ownEnv = append $ownEnv .name }}{{- end }}
+{{- range list (list "ANTHROPIC_API_KEY" "anthropic" "anthropic-api-key") (list "OPENAI_API_KEY" "openai" "openai-api-key") (list "GROQ_API_KEY" "groq" "groq-api-key") (list "GOOGLE_GEMINI_API_KEY" "googleGemini" "google-gemini-api-key") (list "MISTRAL_API_KEY" "mistral" "mistral-api-key") (list "XAI_API_KEY" "xai" "xai-api-key") (list "META_API_KEY" "meta" "meta-api-key") (list "CEREBRAS_API_KEY" "cerebras" "cerebras-api-key") (list "TRUSTEDTOKENS_API_KEY" "trustedTokens" "trustedtokens-api-key") (list "A2AGENT_API_KEY" "a2agent" "a2agent-api-key") (list "HUGGINGFACE_API_KEY" "huggingface" "huggingface-api-key") (list "SCALEWAY_API_KEY" "scaleway" "scaleway-api-key") (list "LLMTR_API_KEY" "llmtr" "llmtr-api-key") (list "TENSORX_API_KEY" "tensorx" "tensorx-api-key") (list "OPENROUTER_API_KEY" "openrouter" "openrouter-api-key") (list "HETZNER_API_KEY" "hetzner" "hetzner-api-key") (list "THEHIVE_API_KEY" "thehive" "thehive-api-key") (list "HIGGSFIELD_API_KEY" "higgsfield" "higgsfield-api-key") (list "HIGGSFIELD_API_SECRET" "higgsfieldSecret" "higgsfield-api-secret") (list "ELEVENLABS_API_KEY" "elevenlabs" "elevenlabs-api-key") (list "CLOUDFLARE_ACCOUNT_ID" "cloudflareAccountId" "cloudflare-account-id") (list "CLOUDFLARE_API_TOKEN" "cloudflareApiToken" "cloudflare-api-token") (list "BRAVE_SEARCH_API_KEY" "braveSearch" "brave-search-api-key") }}
+{{- $env := index . 0 }}
+{{- if not (has $env $ownEnv) }}
+{{- if $.Values.apiKeysSecretRef }}
 - name: {{ $env }}
-  {{- if $.Values.apiKeysSecretRef }}
   valueFrom:
     secretKeyRef:
       name: {{ $.Values.apiKeysSecretRef | quote }}
-      key: {{ $key | kebabcase | printf "%s-api-key" | quote }}
+      key: {{ index . 2 | quote }}
       optional: true
-  {{- else }}
-  value: {{ index $.Values.apiKeys $key | quote }}
-  {{- end }}
+{{- else }}
+{{- with index ($.Values.apiKeys | default dict) (index . 1) }}
+- name: {{ $env }}
+  value: {{ . | quote }}
+{{- end }}
+{{- end }}
+{{- end }}
 {{- end }}
 {{- if .Values.oidc.enabled }}
 # OIDC Authentication
@@ -970,6 +979,9 @@ field. 5.0.6 ignores those variables, so a semver tag below 5.1.0 fails the
 render instead of installing a pin that does nothing. That includes an older
 prerelease such as 5.0.6-alpine. A prerelease of 5.1.0 or newer is accepted.
 A tag that is not a complete semver (a branch name, a digest) skips the check.
+A group the application reads from a later release has that release in
+$groupSince, and a key of that group fails the render below it the same way.
+SYSTEM_FLAGS is held there for one key, the cost budget gate.
 */}}
 {{- define "synaplan.settingsEnv" -}}
 {{- $settings := .Values.settings }}
@@ -984,7 +996,12 @@ A tag that is not a complete semver (a branch name, a digest) skips the check.
 {{- else if not (kindIs "map" $secrets) }}
 {{- fail "settingSecrets must be a map of BCONFIG name to {name, key} (an existing Secret)" }}
 {{- end }}
-{{- $groups := list "ACCESS" "AGENTS" "BRANDING" "BUNDLE" "COMPUTE" "CONVERSATION_SUMMARY" "DESKTOP_AGENT" "DIGEST" "DOCUMENT_TOOLS" "DROPBOX" "IAM" "M365" "MARKETING_NEWS" "MCP" "MEDIA" "MOBILE" "MULTITASK" "PLATFORM_LINKS" "PROGRESS_NARRATION" "QDRANT_SEARCH" "SAVEDTASKS" "TOOLS" "USAGE_TAXIMETER" "WORKFLOWS" }}
+{{- $groups := list "ACCESS" "AGENTS" "BILLING" "BRANDING" "BUNDLE" "COMPUTE" "CONVERSATION_SUMMARY" "DESKTOP_AGENT" "DIGEST" "DOCUMENT_TOOLS" "DROPBOX" "IAM" "M365" "MARKETING_NEWS" "MCP" "MEDIA" "MOBILE" "MULTITASK" "PLATFORM_LINKS" "PROGRESS_NARRATION" "QDRANT_SEARCH" "SAVEDTASKS" "SYSTEM_FLAGS" "TOOLS" "USAGE_TAXIMETER" "WORKFLOWS" }}
+{{- /* Group -> the first release that reads its CONFIG_* variables, for a group that joined after 5.1.0. This is the one place that holds the number. */}}
+{{- /* SYSTEM_FLAGS: the application pins the group since 6.1.0. The chart holds it at the first release that reads the cost budget gate (SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED) from the stored switch. An older image decides the gate from COST_BUDGET_GATE_ENABLED alone and would ignore the pin without a word. */}}
+{{- $groupSince := dict "BILLING" "6.3.0" "SYSTEM_FLAGS" "6.3.0" }}
+{{- /* Group -> the reason in the failure, for a group that is held for one key. Any other group says that its release is the first to read CONFIG_<GROUP>_*. */}}
+{{- $groupWhy := dict "SYSTEM_FLAGS" ", the first release that reads the cost budget gate from the stored switch" }}
 {{- /* Keys the application stores encrypted, or that are bookkeeping. A CONFIG_ pin is returned as plaintext and then decrypted, so it can never work. */}}
 {{- $excluded := list "M365.CLIENT_SECRET" "DROPBOX.APP_SECRET" "DIGEST.CURSOR" }}
 {{- /* BCONFIG name behind each features.* pin. A bool there already emits FEATURE_* (or REGISTRATION_ENABLED / GUEST_CHAT_ENABLED), which wins over CONFIG_*. */}}
@@ -1037,6 +1054,13 @@ A tag that is not a complete semver (a branch name, a digest) skips the check.
 {{- /* Full semver only. A prefix match would send 5.0.6_branch into semverCompare, which aborts the render. A constraint without a prerelease ignores prereleases, so >=5.1.0-0 is what rejects 5.0.6-alpine and still accepts 5.1.0-rc.1. */}}
 {{- if and (regexMatch `^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$` $tag) (not (semverCompare ">=5.1.0-0" $tag)) }}
 {{- fail (printf "settings / settingSecrets need synaplan >= 5.1.0 (the release that reads CONFIG_<GROUP>_<SETTING>); effective image tag is %q, which ignores them. Set image.tag to 5.1.0 or newer (a 5.1.0 prerelease is accepted; 5.0.6-alpine is not), or leave settings empty." $tag) }}
+{{- end }}
+{{- /* An older image ignores the pin of a later group. Same rule as above: a complete semver is compared with a prerelease-aware minimum. */}}
+{{- range $envName, $key := $envSeen }}
+{{- $group := upper (index (splitn "." 2 $key) "_0") }}
+{{- with index $groupSince $group }}
+{{- include "synaplan.requireMinImage" (dict "ctx" $ "what" (printf "settings.%s" $key) "min" . "why" (index $groupWhy $group | default (printf ", the first release that reads CONFIG_%s_*" $group)) "leave" (printf "leave %s.* out of settings and settingSecrets" $group)) }}
+{{- end }}
 {{- end }}
 # Admin settings (BCONFIG). The application locks each field and names the variable.
 {{- range $key := keys $rendered | sortAlpha }}

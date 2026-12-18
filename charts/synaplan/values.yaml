@@ -17,24 +17,84 @@ tritonMode: "gpu"
 # Examples: smtp://user:pass@smtp.example.com:587, null://null (disabled)
 mailerDsn: "null://null"
 
-# AI Provider API Keys (optional - leave empty to disable)
-# Option 1: Plain text values (not recommended for production)
+# AI provider API keys (optional). An empty key is not sent, and the app
+# then uses the key an admin stored, if any. A key the app does not know is
+# ignored, so an older image is safe. A name also set in `env` is left to `env`.
+# Option 1: plain values (not recommended for production)
 apiKeys:
+  # -- Anthropic (Claude). Sent as ANTHROPIC_API_KEY.
   anthropic: ""
+  # -- OpenAI. Sent as OPENAI_API_KEY.
   openai: ""
+  # -- Groq. Sent as GROQ_API_KEY.
   groq: ""
+  # -- Google Gemini. Sent as GOOGLE_GEMINI_API_KEY.
   googleGemini: ""
-  braveSearch: ""
+  # -- Mistral AI. Sent as MISTRAL_API_KEY.
+  mistral: ""
+  # -- xAI (Grok). Sent as XAI_API_KEY.
+  xai: ""
+  # -- Meta Llama API. Sent as META_API_KEY.
+  meta: ""
+  # -- Cerebras. Sent as CEREBRAS_API_KEY.
+  cerebras: ""
+  # -- Trusted Tokens. Sent as TRUSTEDTOKENS_API_KEY.
+  trustedTokens: ""
+  # -- A2Agent. Sent as A2AGENT_API_KEY.
+  a2agent: ""
+  # -- Hugging Face. Sent as HUGGINGFACE_API_KEY.
   huggingface: ""
+  # -- Scaleway Generative APIs. Sent as SCALEWAY_API_KEY.
+  scaleway: ""
+  # -- LLMTR. Sent as LLMTR_API_KEY.
+  llmtr: ""
+  # -- TensorX. Sent as TENSORX_API_KEY.
+  tensorx: ""
+  # -- OpenRouter. Sent as OPENROUTER_API_KEY.
+  openrouter: ""
+  # -- Hetzner Inference API token (`hit_…`), models hosted in Germany and Finland. Sent as HETZNER_API_KEY.
+  hetzner: ""
+  # -- TheHive (media). Sent as THEHIVE_API_KEY.
+  thehive: ""
+  # -- Higgsfield key (media); needs higgsfieldSecret too. Sent as HIGGSFIELD_API_KEY.
+  higgsfield: ""
+  # -- Higgsfield secret, the second half of the Higgsfield credential. Sent as HIGGSFIELD_API_SECRET.
+  higgsfieldSecret: ""
+  # -- ElevenLabs (text to speech). Sent as ELEVENLABS_API_KEY.
+  elevenlabs: ""
+  # -- Cloudflare account id for Workers AI embeddings; needs cloudflareApiToken too. Sent as CLOUDFLARE_ACCOUNT_ID.
+  cloudflareAccountId: ""
+  # -- Cloudflare API token with Workers AI access. Sent as CLOUDFLARE_API_TOKEN.
+  cloudflareApiToken: ""
+  # -- Brave Search (web search). Sent as BRAVE_SEARCH_API_KEY.
+  braveSearch: ""
 
-# Option 2: Reference existing secrets (recommended for production)
+# Option 2: reference an existing Secret (recommended for production).
+# Each key of the Secret is optional; leave out the providers you do not use.
 # Create secret: kubectl create secret generic synaplan-api-keys \
 #   --from-literal=anthropic-api-key=YOUR_KEY \
 #   --from-literal=openai-api-key=YOUR_KEY \
 #   --from-literal=groq-api-key=YOUR_KEY \
 #   --from-literal=google-gemini-api-key=YOUR_KEY \
-#   --from-literal=brave-search-api-key=YOUR_KEY \
-#   --from-literal=huggingface-api-key=YOUR_KEY
+#   --from-literal=mistral-api-key=YOUR_KEY \
+#   --from-literal=xai-api-key=YOUR_KEY \
+#   --from-literal=meta-api-key=YOUR_KEY \
+#   --from-literal=cerebras-api-key=YOUR_KEY \
+#   --from-literal=trustedtokens-api-key=YOUR_KEY \
+#   --from-literal=a2agent-api-key=YOUR_KEY \
+#   --from-literal=huggingface-api-key=YOUR_KEY \
+#   --from-literal=scaleway-api-key=YOUR_KEY \
+#   --from-literal=llmtr-api-key=YOUR_KEY \
+#   --from-literal=tensorx-api-key=YOUR_KEY \
+#   --from-literal=openrouter-api-key=YOUR_KEY \
+#   --from-literal=hetzner-api-key=YOUR_KEY \
+#   --from-literal=thehive-api-key=YOUR_KEY \
+#   --from-literal=higgsfield-api-key=YOUR_KEY \
+#   --from-literal=higgsfield-api-secret=YOUR_KEY \
+#   --from-literal=elevenlabs-api-key=YOUR_KEY \
+#   --from-literal=cloudflare-account-id=YOUR_KEY \
+#   --from-literal=cloudflare-api-token=YOUR_KEY \
+#   --from-literal=brave-search-api-key=YOUR_KEY
 # Then set: apiKeysSecretRef: "synaplan-api-keys"
 apiKeysSecretRef: ""
 
@@ -290,6 +350,13 @@ featurePins: {}
 #   M365.CLIENT_SECRET, DROPBOX.APP_SECRET, DIGEST.CURSOR
 # A key that features.* or featurePins already pins is refused too.
 # A semver image tag below 5.1.0 fails the render (5.0.6 ignores CONFIG_*).
+# A group the application reads from a later release fails the render below
+# that release. BILLING and SYSTEM_FLAGS are two: see "Seats and billing" in
+# the README.
+# The cost budget gate is set here as SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED,
+# not as COST_BUDGET_GATE_ENABLED under env. The application stores the
+# switch as on at its first start, a stored value replaces that variable,
+# and only this key wins over the stored value.
 #   settings:
 #     "IAM.DIRECTORY_GROUPS_CLAIM": "groups"
 #     "IAM.ADMIN_IMPERSONATION": "audited"
