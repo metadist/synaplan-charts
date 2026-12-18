@@ -1,0 +1,143 @@
+suite: oidc sign-in partners
+# Synaplan reads its sign-in partners from OIDC_PARTNER_ISSUERS (a JSON list)
+# and each partner's client secret from OIDC_PARTNER_<SLUG>_CLIENT_SECRET.
+# The chart has no values of its own for them: both travel through `env`.
+# This suite pins that path, on every role that runs the application.
+templates:
+  - deployment.yaml
+  - worker-deployment.yaml
+  - scheduler-deployment.yaml
+  - pump-deployment.yaml
+  - init-scripts-configmap.yaml
+  - init-scripts-aux-configmap.yaml
+set:
+  appSecret: test
+  database:
+    password: test
+  env:
+    - name: APP_ENV
+      value: prod
+    - name: APP_DEBUG
+      value: "false"
+    - name: OIDC_PARTNER_ISSUERS
+      value: '[{"slug":"north-school","name":"North School","issuer":"https://id.north-school.example/","clientId":"synaplan","listed":true}]'
+    - name: OIDC_PARTNER_NORTH_SCHOOL_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: synaplan-oidc-partners
+          key: north-school-client-secret
+tests:
+  - it: gives the partner list and a partner's secret reference to the web pods
+    template: deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OIDC_PARTNER_ISSUERS
+            value: '[{"slug":"north-school","name":"North School","issuer":"https://id.north-school.example/","clientId":"synaplan","listed":true}]'
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OIDC_PARTNER_NORTH_SCHOOL_CLIENT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: synaplan-oidc-partners
+                key: north-school-client-secret
+          count: 1
+
+  - it: gives both to the worker, the scheduler and the pump
+    templates:
+      - worker-deployment.yaml
+      - scheduler-deployment.yaml
+      - pump-deployment.yaml
+    set:
+      pump:
+        enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OIDC_PARTNER_ISSUERS
+            value: '[{"slug":"north-school","name":"North School","issuer":"https://id.north-school.example/","clientId":"synaplan","listed":true}]'
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OIDC_PARTNER_NORTH_SCHOOL_CLIENT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: synaplan-oidc-partners
+                key: north-school-client-secret
+          count: 1
+
+  - it: needs no main provider
+    template: deployment.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OIDC_DISCOVERY_URL
+          any: true
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OIDC_PARTNER_ISSUERS
+          any: true
+          count: 1
+
+  - it: leaves the main provider's variables as they are
+    template: deployment.yaml
+    set:
+      oidc:
+        enabled: true
+        issuerURI: https://id.example.org/realms/test
+        clientId: synaplan
+        clientSecret: test
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OIDC_DISCOVERY_URL
+            value: https://id.example.org/realms/test
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OIDC_CLIENT_ID
+            value: synaplan
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OIDC_CLIENT_SECRET
+          any: true
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OIDC_PARTNER_ISSUERS
+          any: true
+          count: 1
+
+  - it: starts the pods without a partner's Secret when the reference is optional
+    template: deployment.yaml
+    set:
+      env:
+        - name: OIDC_PARTNER_NORTH_SCHOOL_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: synaplan-oidc-partners
+              key: north-school-client-secret
+              optional: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OIDC_PARTNER_NORTH_SCHOOL_CLIENT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: synaplan-oidc-partners
+                key: north-school-client-secret
+                optional: true
+          count: 1
