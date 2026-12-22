@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { chromium, expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { joinJitsiRoom } from './jitsi'
 import { signInAtKeycloak } from './keycloak'
 
 // Meeting notes (synaScriber) inside openDesk: needs Jitsi, the synaScriber
@@ -37,13 +38,7 @@ async function signInSynaplan(ctx: BrowserContext, username: string) {
 
 async function joinRoom(ctx: BrowserContext, room: string, username: string): Promise<Page> {
   const page = await ctx.newPage()
-  const hash = encodeURIComponent('config.p2p.enabled=false')
-  await page.goto(`https://${jitsiHost}/oidc/auth?path=${encodeURIComponent(`/${room}`)}&search=&hash=${hash}`)
-  await page.waitForURL((url) => url.hostname !== jitsiHost)
-  if (await page.locator('input[name="username"]').count()) await signInAtKeycloak(page, username, password)
-  await page.waitForURL((url) => url.hostname === jitsiHost && !url.pathname.startsWith('/static/'))
-  await page.getByRole('button', { name: /^join meeting$/i }).click()
-  await page.waitForFunction(() => (window as any).APP?.conference?.isJoined?.())
+  await joinJitsiRoom(page, room, username, password)
   return page
 }
 

@@ -65,7 +65,7 @@ Administrator (`Not in allowed groups`).
 The test users are created through the UDM REST API with
 `opendeskVideoconferenceEnabled`: openDesk grants Jitsi per user, and
 without it Keycloak's userinfo for Jitsi's client lacks `opendesk_username`
-and the Keycloak adapter issues no token.
+and the Jitsi OIDC Adapter issues no token.
 
 Running openDesk's Helmfile by hand against the e2e cluster: keep
 `E2E_OPENDESK_JITSI` as it was for the deployment. With `false` the
