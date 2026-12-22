@@ -1,23 +1,14 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { signInAtKeycloak } from './keycloak'
+import { joinJitsiRoom } from './jitsi'
 
 const jitsiHost = process.env.E2E_JITSI_HOST
 const password = process.env.E2E_USER_PASSWORD ?? ''
 
 test.skip(!jitsiHost, 'openDesk without Jitsi (E2E_OPENDESK_JITSI=true deploys it)')
 
-// Signs in through openDesk's Keycloak adapter (as Jitsi's own Log-in button
-// does) and joins from the prejoin page, which creates the local tracks.
-// p2p off: with two participants Jitsi would otherwise bypass the bridge.
 async function joinRoom(browser: Browser, room: string, username: string): Promise<Page> {
   const page = await (await browser.newContext({ permissions: ['microphone', 'camera'] })).newPage()
-  const hash = encodeURIComponent('config.p2p.enabled=false')
-  await page.goto(`https://${jitsiHost}/oidc/auth?path=${encodeURIComponent(`/${room}`)}&search=&hash=${hash}`)
-  await page.waitForURL((url) => url.hostname !== jitsiHost)
-  await signInAtKeycloak(page, username, password)
-  await page.waitForURL((url) => url.hostname === jitsiHost && !url.pathname.startsWith('/static/'))
-  await page.getByRole('button', { name: /^join meeting$/i }).click()
-  await page.waitForFunction(() => (window as any).APP?.conference?.isJoined?.())
+  await joinJitsiRoom(page, room, username, password)
   return page
 }
 
