@@ -1,0 +1,419 @@
+# What scripts/environment-reference.py cannot read from the application:
+# the chart value that sets a variable, and a comment where the application's
+# own sources have none. Keep it short. A fact about the application belongs
+# in metadist/synaplan (backend/.env.example or docs/), not here.
+
+# ---------------------------------------------------------------------------
+# Variables the chart sets from a named value. Topic -> variable -> the value.
+# The script fails when the chart sets a variable that is missing here, and
+# when a variable here is no longer set by the chart.
+# ---------------------------------------------------------------------------
+
+[chart."Address"]
+APP_URL = "`publicUrl`"
+SYNAPLAN_URL = "`publicUrl`"
+FRONTEND_URL = "`publicUrl`"
+
+[chart."Database"]
+DB_HOST = "`database.host`"
+DB_PORT = "`database.port`"
+DB_NAME = "`database.name`"
+DB_USER = "`database.user`"
+DB_SERVER_VERSION = "`database.serverVersion`"
+DB_PASSWORD = "`database.passwordSecretRef` (key `password`), or `database.password`"
+
+[chart."Application secret, Redis, mail"]
+APP_SECRET = "`appSecretRef` (key `app-secret`), or `appSecret`"
+REDIS_DSN = "`redis.dsnSecretRef` (key `redis-dsn`), or `redis.*`"
+LOCK_DSN = "the same value as `REDIS_DSN`"
+MAILER_DSN = "`mailerDsn`"
+
+[chart."Model backends and neighbours"]
+OLLAMA_BASE_URL = "`ollama.baseUrl`"
+TRITON_SERVER_URL = "`triton.url`"
+TIKA_BASE_URL = "`tika.enabled` and `tika.url`"
+QDRANT_URL = "`qdrant.url`"
+QDRANT_API_KEY = "`qdrant.apiKeySecretRef` (key `qdrant-api-key`)"
+VECTOR_STORAGE_PROVIDER = "`qdrant.documentVectors: true` sends `qdrant`"
+OFFICE_CONVERT_URL = "`office.convertUrl`"
+OFFICE_CONVERT_TIMEOUT_MS = "`office.convertTimeoutMs`"
+OFFICE_PUBLIC_URL = "`office.publicUrl`"
+OFFICE_WOPI_URL = "`office.wopiUrl`"
+COMPUTE_URL = "`compute.url`"
+COMPUTE_TOKEN = "`compute.tokenSecretRef` (key `compute-token`)"
+SYNAPLAN_TTS_URL = "`tts.enabled: true` points it at the chart's TTS Service"
+C2PA_SIGNER_URL = "`c2paSigner.enabled: true` points it at the signer in the pod"
+C2PA_SIGNER_TOKEN = "`c2paSigner.tokenSecretRef`, or a token the chart generates"
+C2PA_ALG = "`c2paSigner.alg`"
+DEFAULT_USER_PLUGINS = "`synascriber.enabled: true` sends `[\"synascriber\"]`"
+
+[chart."Speech"]
+WEB_SPEECH_ENABLED = "`speech.webSpeech`"
+WHISPER_ENABLED = "`speech.whisper`"
+WHISPER_DEFAULT_MODEL = "`speech.whisperModel`"
+WHISPER_SERVER_URL = "`speech.whisperServerUrl`"
+
+[chart."Provider keys"]
+ANTHROPIC_API_KEY = "`apiKeysSecretRef` (key `anthropic-api-key`), or `apiKeys.anthropic`"
+OPENAI_API_KEY = "`apiKeysSecretRef` (key `openai-api-key`), or `apiKeys.openai`"
+GROQ_API_KEY = "`apiKeysSecretRef` (key `groq-api-key`), or `apiKeys.groq`"
+GOOGLE_GEMINI_API_KEY = "`apiKeysSecretRef` (key `google-gemini-api-key`), or `apiKeys.googleGemini`"
+MISTRAL_API_KEY = "`apiKeysSecretRef` (key `mistral-api-key`), or `apiKeys.mistral`"
+XAI_API_KEY = "`apiKeysSecretRef` (key `xai-api-key`), or `apiKeys.xai`"
+META_API_KEY = "`apiKeysSecretRef` (key `meta-api-key`), or `apiKeys.meta`"
+CEREBRAS_API_KEY = "`apiKeysSecretRef` (key `cerebras-api-key`), or `apiKeys.cerebras`"
+TRUSTEDTOKENS_API_KEY = "`apiKeysSecretRef` (key `trustedtokens-api-key`), or `apiKeys.trustedTokens`"
+A2AGENT_API_KEY = "`apiKeysSecretRef` (key `a2agent-api-key`), or `apiKeys.a2agent`"
+HUGGINGFACE_API_KEY = "`apiKeysSecretRef` (key `huggingface-api-key`), or `apiKeys.huggingface`"
+SCALEWAY_API_KEY = "`apiKeysSecretRef` (key `scaleway-api-key`), or `apiKeys.scaleway`"
+LLMTR_API_KEY = "`apiKeysSecretRef` (key `llmtr-api-key`), or `apiKeys.llmtr`"
+TENSORX_API_KEY = "`apiKeysSecretRef` (key `tensorx-api-key`), or `apiKeys.tensorx`"
+OPENROUTER_API_KEY = "`apiKeysSecretRef` (key `openrouter-api-key`), or `apiKeys.openrouter`"
+HETZNER_API_KEY = "`apiKeysSecretRef` (key `hetzner-api-key`), or `apiKeys.hetzner`"
+THEHIVE_API_KEY = "`apiKeysSecretRef` (key `thehive-api-key`), or `apiKeys.thehive`"
+HIGGSFIELD_API_KEY = "`apiKeysSecretRef` (key `higgsfield-api-key`), or `apiKeys.higgsfield`"
+HIGGSFIELD_API_SECRET = "`apiKeysSecretRef` (key `higgsfield-api-secret`), or `apiKeys.higgsfieldSecret`"
+ELEVENLABS_API_KEY = "`apiKeysSecretRef` (key `elevenlabs-api-key`), or `apiKeys.elevenlabs`"
+CLOUDFLARE_ACCOUNT_ID = "`apiKeysSecretRef` (key `cloudflare-account-id`), or `apiKeys.cloudflareAccountId`"
+CLOUDFLARE_API_TOKEN = "`apiKeysSecretRef` (key `cloudflare-api-token`), or `apiKeys.cloudflareApiToken`"
+BRAVE_SEARCH_API_KEY = "`apiKeysSecretRef` (key `brave-search-api-key`), or `apiKeys.braveSearch`"
+
+[chart."Sign-up and the human check"]
+REGISTRATION_ENABLED = "`features.registration`"
+REGISTRATION_MODE = "`signup.mode`"
+SIGNUP_IP_LIMIT = "`signup.ipLimit`"
+SIGNUP_GLOBAL_LIMIT = "`signup.globalLimit`"
+SIGNUP_PAUSED = "`signup.paused`"
+GUEST_CHAT_ENABLED = "`features.guestChat`"
+SETUP_WIZARD_ENABLED = "`features.setupWizard`"
+TURNSTILE_SITE_KEY = "`humanCheck.siteKey`"
+TURNSTILE_SECRET_KEY = "`humanCheck.secretRef` (key `turnstile-secret-key`), or `humanCheck.secretKey`"
+SYMFONY_TRUSTED_PROXIES = "`trustedProxies`"
+SYMFONY_TRUSTED_HEADERS = "`trustedHeaders`; `x-forwarded-for` when `trustedProxies` is set and this is empty"
+
+[chart."Sign in with Google, GitHub, Apple"]
+GOOGLE_CLIENT_ID = "`social.google.clientId`"
+GOOGLE_CLIENT_SECRET = "`social.google.clientSecretRef` (key `google-client-secret`), or `social.google.clientSecret`"
+GITHUB_CLIENT_ID = "`social.github.clientId`"
+GITHUB_CLIENT_SECRET = "`social.github.clientSecretRef` (key `github-client-secret`), or `social.github.clientSecret`"
+APPLE_CLIENT_ID = "`social.apple.clientId`"
+APPLE_TEAM_ID = "`social.apple.teamId`"
+APPLE_KEY_ID = "`social.apple.keyId`"
+APPLE_PRIVATE_KEY = "`social.apple.privateKeyRef` (key `apple-private-key`), or `social.apple.privateKey`"
+APPLE_APP_BUNDLE_ID = "`social.apple.bundleId`"
+
+[chart."Single sign-on (OIDC)"]
+OIDC_DISCOVERY_URL = "`oidc.issuerURI` (with `oidc.enabled: true`)"
+OIDC_CLIENT_ID = "`oidc.clientId`"
+OIDC_CLIENT_SECRET = "`oidc.clientSecretRef` (key `client-secret`), or `oidc.clientSecret`"
+OIDC_AUTO_REDIRECT = "`oidc.autoRedirect`"
+OIDC_SCOPES = "`oidc.scopes`"
+OIDC_ADMIN_ROLES = "`oidc.adminRoles`"
+OIDC_ROLE_CLAIMS = "`oidc.roleClaims`"
+OIDC_ROLE_MAPPING = "`oidc.roleMapping`"
+OIDC_PROVIDER_LABEL = "`oidc.providerLabel`"
+OIDC_BEARER_AUDIENCE = "`oidc.bearerAudience`"
+OIDC_ORG_CODE = "`oidc.accessPolicy.orgCode`"
+OIDC_ORG_CLAIM = "`oidc.accessPolicy.orgClaim`"
+OIDC_REQUIRED_ROLE = "`oidc.accessPolicy.requiredRole`"
+OIDC_REQUIRED_PERMISSIONS = "`oidc.accessPolicy.requiredPermissions`"
+OIDC_PERMISSIONS_CLAIM = "`oidc.accessPolicy.permissionsClaim`"
+OIDC_ALLOW_USER_PROVISIONING = "`oidc.accessPolicy.allowUserProvisioning`"
+
+[chart."First administrator"]
+BOOTSTRAP_ADMIN_EMAIL = "`bootstrapAdmin.email`, or `bootstrapAdmin.secretRef` (key `email`)"
+BOOTSTRAP_ADMIN_PASSWORD = "`bootstrapAdmin.secretRef` (key `password`), or `bootstrapAdmin.password`"
+BOOTSTRAP_ADMIN_FORCE_PASSWORD_CHANGE = "`bootstrapAdmin.forcePasswordChange`"
+
+[chart."PHP workers and the capacity watchdog"]
+FRANKENPHP_WORKER_NUM = "`frankenphp.workers`"
+FRANKENPHP_STREAM_WORKER_NUM = "`frankenphp.streamWorkers`"
+FRANKENPHP_NUM_THREADS = "`frankenphp.numThreads`"
+FRANKENPHP_MAX_THREADS = "`frankenphp.maxThreads`"
+FRANKENPHP_MAX_WAIT_TIME = "`frankenphp.maxWaitTime`"
+SYNAPLAN_WATCHDOG = "`watchdog.enabled`"
+SYNAPLAN_WORKER_TRANSPORTS = "`worker.transports` (the worker pods only)"
+
+# ---------------------------------------------------------------------------
+# Switches the application reads from one variable of their own, never from
+# CONFIG_*. Stored switch -> where it is set. The same list as $named in
+# templates/_helpers.tpl, which refuses these keys under settings.
+# ---------------------------------------------------------------------------
+
+[named_switches]
+"PROJECTS.ENABLED" = "`PROJECTS_ENABLED` under `env`: `1`, `admins` or `0`"
+"PROJECTS.BOARD_ENABLED" = "`PROJECTS_BOARD_ENABLED` under `env`: `1`, `admins` or `0`"
+"MESSAGES_GATEWAY.ENABLED" = "`featurePins.\"MESSAGES_GATEWAY.ENABLED\"`"
+"MESSAGES_GATEWAY.ALLOW_OPERATOR_KEY" = "`featurePins.\"MESSAGES_GATEWAY.ALLOW_OPERATOR_KEY\"`"
+"MESSAGES_GATEWAY.MCP_TOOLS_ENABLED" = "`featurePins.\"MESSAGES_GATEWAY.MCP_TOOLS_ENABLED\"`"
+"MESSAGES_GATEWAY.MCP_TOOLS_WITH_CLIENT_TOOLS" = "`featurePins.\"MESSAGES_GATEWAY.MCP_TOOLS_WITH_CLIENT_TOOLS\"`"
+"MESSAGES_GATEWAY.CONTEXT_INJECTION_ENABLED" = "`featurePins.\"MESSAGES_GATEWAY.CONTEXT_INJECTION_ENABLED\"`"
+"MESSAGES_GATEWAY.BUDGET_NOTICE_ENABLED" = "`featurePins.\"MESSAGES_GATEWAY.BUDGET_NOTICE_ENABLED\"`"
+"MESSAGES_GATEWAY.SESSION_SUMMARY_ENABLED" = "`featurePins.\"MESSAGES_GATEWAY.SESSION_SUMMARY_ENABLED\"`"
+
+# Groups that hold a FEATURE_* switch and are not read from CONFIG_*.
+[feature_groups]
+names = ["FILES", "FREEAPI"]
+
+# ---------------------------------------------------------------------------
+# Values the application keeps under a settings group that are not settings.
+# They are named in part 3 with the reason, and left out of its tables.
+# ---------------------------------------------------------------------------
+
+[not_settings]
+"DIGEST.CURSOR_FAILURES" = "bookkeeping of the digest run"
+"DIGEST.LAST_DIGESTED_AT" = "bookkeeping of the digest run"
+"DIGEST.START_AFTER_ID" = "written once by a migration: messages at or below it are only digested by an explicit backfill"
+"MEDIA.LEGACY_PUBLIC_NAMES_UNTIL" = "written once by a migration: the moment until which old-style media names are still served"
+"PLATFORM_LINKS.NOTIFY_KEY" = "the key cloud notifications are signed with, generated by the application and stored encrypted"
+"TOOLS.USER_OVERRIDES" = "each person's own list of tools that run without asking"
+"SYSTEM_FLAGS.SMART_RATE_LIMITING_ENABLED" = "seeded by older releases; the code no longer reads it"
+"SYSTEM_FLAGS.RATE_LIMITING_DEBUG_MODE" = "seeded by older releases; the code no longer reads it"
+
+# An optional module whose English name the application does not carry.
+[module_names]
+cloud_files = "Cloud files"
+
+# A name that looks like a secret and is not one.
+[not_secret]
+names = [
+  "TURNSTILE_SITE_KEY",
+  "RECAPTCHA_SITE_KEY",
+  "STRIPE_PUBLISHABLE_KEY",
+]
+
+# ---------------------------------------------------------------------------
+# A short introduction above a group's table in part 3.
+# ---------------------------------------------------------------------------
+
+[groups]
+BILLING = "Seats, top-ups and plan rules of an install that sells access. The chart README has two complete examples under \"Seats and billing\"."
+MESSAGES_GATEWAY = "The gateway for coding clients (Claude Code and others) on `POST /v1/messages`. Its seven on/off switches are in part 2. The chart README has an example under \"Coding clients\"."
+MODULES = "Module gates are on/off switches: use `FEATURE_MODULES_GATE_<ID>` from part 2."
+PROJECTS = "Limits of Projects. The two switches are `PROJECTS_ENABLED` and `PROJECTS_BOARD_ENABLED` under `env`."
+QDRANT_SEARCH = "Thresholds of memory and knowledge search. The settings page stores a field without a group of its own in this group."
+SYSTEM_FLAGS = "The cost budget gate is set here and not as `COST_BUDGET_GATE_ENABLED` under `env`: the application stores the switch at its first start, and only this variable wins over the stored value."
+
+# ---------------------------------------------------------------------------
+# A comment where the application's sources have none, or where their text
+# speaks to a developer on a compose stack. Variable -> comment.
+# ---------------------------------------------------------------------------
+
+[notes]
+APP_URL = "Public address under which the API is reached. On Kubernetes one host serves the app and the API, so the chart sends `publicUrl` for all three address variables."
+FRONTEND_URL = "Public address under which the web app is reached. The application builds the links it shows and sends to people from it."
+APP_SECRET = "Symfony kernel secret: CSRF tokens, signed URLs, and the encryption of credentials stored in the database. With `APP_ENV=prod` the application refuses to start while it is empty or still starts with `changeme`. Generate one with `openssl rand -hex 32`."
+REDIS_DSN = "Redis for the cache, the job queues, locks and rate limits. Required since Synaplan 4.0. The web, worker and scheduler pods must reach the same Redis."
+DB_HOST = "Host of the MariaDB server. The image builds its database address from the six `DB_*` variables when `DATABASE_WRITE_URL` is not set."
+DB_PORT = "Port of the MariaDB server. The image uses 3306 when it is unset."
+DB_NAME = "Name of the database. The image uses `synaplan` when it is unset."
+DB_USER = "Database user. The image uses `synaplan` when it is unset."
+DB_PASSWORD = "Password of the database user."
+DB_SERVER_VERSION = "Version of the MariaDB server, as Doctrine has to be told it (`11.7.2-MariaDB`). It must match the server that runs."
+WHISPER_SERVER_URL = "Address of a whisper-server, for example the `stt` chart. The chart sends it when `speech.whisperServerUrl` is set. No code of the application reads this name at the release above; the meeting-notes plugin gets the same address through `synascriber.registration.settings.sttUrl`."
+SYMFONY_TRUSTED_HEADERS = "The forwarded headers the application trusts from the proxies in `SYMFONY_TRUSTED_PROXIES`. `x-forwarded-for` is enough for sign-up limits to see the visitor's address."
+OFFICE_CONVERT_URL = "Address of a Collabora CODE server that converts office files. Empty or `disabled`: no office conversion."
+OFFICE_CONVERT_TIMEOUT_MS = "Longest wait for one conversion, in milliseconds."
+OFFICE_PUBLIC_URL = "Office editor (WOPI): the address the browser loads Collabora from. Empty hides \"Open in editor\". Set it together with `OFFICE_WOPI_URL`; one of the pair alone fails the render."
+OFFICE_WOPI_URL = "Office editor (WOPI): the address at which Collabora calls Synaplan back. Set it together with `OFFICE_PUBLIC_URL`."
+COMPUTE_URL = "Address of the secure compute sidecar, which runs the programs of file work. Empty or `disabled` hides file work. Never publish the sidecar's port."
+COMPUTE_TOKEN = "Token the application presents to the compute sidecar. Without it file work stays off."
+C2PA_SIGNER_URL = "Address of the content credentials signer. Empty: generated media are not signed."
+OIDC_AUTO_REDIRECT = "`true` sends a visitor from the login page straight to the identity provider."
+SYNAPLAN_WATCHDOG = "`1` starts the capacity watchdog beside the main process of each role; it reports load to Redis for Admin → Capacity. `0` leaves it off and hides that page."
+AUTO_DOWNLOAD_MODELS = "`true` makes the container download the default Ollama models in the background when it starts and `OLLAMA_BASE_URL` is set. `false` skips that."
+ELEVENLABS_API_KEY = "ElevenLabs API key, for cloud text-to-speech."
+WHATSAPP_ENABLED = "Switches the WhatsApp Business channel on. It needs the Meta access token and the webhook settings beside it."
+WHATSAPP_ACCESS_TOKEN = "Access token of the Meta WhatsApp Business API."
+CONFIG_BRANDING_BRAND_ACCOUNT_DELETION_URL = "Web address where a person can ask for the deletion of their account and data without signing in. Google Play requires one for the mobile app. Empty uses the application's own page, `/account-deletion`."
+CONFIG_DOCUMENT_TOOLS_ALLOW_UPLOAD_EDIT = "The document tools may also change a file a person uploaded. Off, they change only documents they created. Needs the document tools on."
+CONFIG_DOCUMENT_TOOLS_KEEP_REVISIONS = "Revisions kept of one document."
+CONFIG_DOCUMENT_TOOLS_MAX_ITERATIONS = "Rounds of tool calls the document tools may take in one turn."
+CONFIG_DOCUMENT_TOOLS_MAX_OPS_PER_TURN = "Changes to a document in one turn."
+CONFIG_MOBILE_UPDATE_ENFORCE_AFTER = "ISO-8601 time after which the minimum app version (`MOBILE.MIN_APP_VERSION`) blocks older apps. Empty enforces it at once. A time that cannot be read blocks nobody."
+CONFIG_MULTITASK_PLAN_ONLY_MULTI_STEP = "Only a turn the sorter marks as multi-step goes through the planner; a single-step turn skips it and answers sooner. `false` sends every sorted turn through the planner again."
+CONFIG_MULTITASK_RESEARCH_ENABLED = "The `research` step of a plan or a Saved Task. It also needs research itself on (`RESEARCH_ENABLED`). Seeded off."
+CONFIG_TOOLS_APPROVAL_NOTIFY = "How a person hears that a tool call waits for their approval: `instant` or `digest`. Each person chooses in their settings; the variable decides it for everyone."
+CONFIG_TOOLS_CUSTOM_HTTP_ALLOW_PLAIN_HTTP = "Custom HTTP tools may call `http://` addresses. Off, only `https://`."
+CONFIG_TOOLS_CUSTOM_HTTP_MAX_RESPONSE_BYTES = "Largest response a custom HTTP tool reads, in bytes. Never below 1024."
+SYNAPLAN_URL = "Public address of the installation. The application builds the public link to an uploaded widget icon from it; unset, it uses the address of the request."
+VECTOR_STORAGE_PROVIDER = "Where document search keeps its vectors: `mariadb` (MariaDB VECTOR) or `qdrant`. A choice saved in Admin → AI infrastructure → Knowledge search wins over this variable. Unset or any other value: `mariadb`."
+C2PA_ALG = "Algorithm of the content credentials signer inside the pod: `es256`, `ps256`, `ps384`, `ps512` or `ed25519`. Use `es256` with an EC certificate. Unset or any other value: `ps256`."
+DEFAULT_USER_PLUGINS = "JSON list of plugins installed for every newly verified person, after the bundled `synaform` and `synamail`. A name the image does not hold is skipped. Unset: only the bundled plugins."
+SYNAPLAN_WORKER_TRANSPORTS = "Queues the worker reads, separated by spaces. Empty: the image's list (`async_ai_high async_extract async_index async_project_files async_project_files_bulk`). A list of your own must name `async_project_files async_project_files_bulk` on one worker, in that order, or project files are never read."
+PROJECTS_ENABLED = "Projects: `1` on for everyone, `admins` on for administrators only, `0` off (every project route answers 404). Empty follows the stored switch."
+PROJECTS_BOARD_ENABLED = "The project board (tasks, dates, decisions, costs, notes): `1` on for everyone who has Projects, `admins` on for administrators only, `0` off. Empty follows the stored switch, which is off. It never reaches further than `PROJECTS_ENABLED`."
+RESEARCH_ENABLED = "Long research runs: `1` pins them on, `0` pins them off. Off, no new run starts; an existing run can still be read, stopped and deleted. Empty follows the stored switch."
+LOOP_ENABLED = "Chat loop, in which a web chat turn runs as a run with tools: `1` on, `admins` on for administrators only, `0` the classic single call. Empty follows the stored switch. Set it on the web and the worker pods alike, which `env` does."
+CLOUD_FILES_ENABLED = "Searchable state for the files of a linked cloud: `1` on, `0` off. Empty follows the stored switch, which is off."
+CLOUD_FILES_GLYPH_BIRD = "White label: web address of an image that replaces the built-in mark of a file the AI can search. Empty keeps the built-in mark."
+CLOUD_FILES_GLYPH_EYES = "White label: web address of an image that replaces the built-in mark of a watched file. Empty keeps the built-in mark."
+CLOUD_DELIVERY_TTL_SEC = "Seconds in which a linked cloud can claim a file copy Synaplan queued for it. A later claim is answered as expired. Unset: 300."
+CLOUD_DELIVERY_UNCONFIRMED_SEC = "Seconds after which the scheduler marks a cloud copy that was never confirmed as failed. Unset: 600."
+PICKUP_WAIT_SEC = "Seconds a run waits for a linked cloud to send the files it asked for. After that the step fails and nothing is read. Unset: 600."
+EGRESS_GATEWAY = "`1` tells the application that the egress gateway is in use: it publishes the allow-list for the gateway and tunnels outbound calls through it. Unset: off. The gateway itself is a container of its own, which this chart does not start."
+EMAIL_VERIFICATION_COOLDOWN_MINUTES = "Minutes between two requests to send the verification email again, for one address. Unset: 2."
+EMAIL_VERIFICATION_MAX_ATTEMPTS = "How often the verification email is sent again for one address; after that the request is answered as rate limited. Unset: 5."
+SMART_EMAIL_ADDRESS = "Reply-To address of an AI reply mail when the address the person wrote to is not a valid smart address. Unset: `smart@` and the first smart-mailbox domain."
+NATIVE_DEEPLINK_SCHEME = "URL scheme the mobile app is opened with after a sign-in through Google, GitHub, Apple or OIDC. It must match the scheme the app registers. Unset: `com.synaplan.app`."
+LOG_LEVEL = "Lowest level the application log writes: `debug`, `info`, `notice`, `warning` or `error`. Unset: `info` with `APP_ENV=prod`."
+FRANKENPHP_LOOP_MAX = "Requests one PHP worker answers before it is replaced by a fresh one. `-1` never replaces it. Unset: 500."
+QDRANT_DOCUMENTS_COLLECTION = "Name of the Qdrant collection for documents. Unset: `user_documents`."
+QDRANT_MEMORIES_COLLECTION = "Name of the Qdrant collection for memories. Unset: `user_memories`."
+QDRANT_DIGESTS_COLLECTION = "Name of the Qdrant collection for message digests. Unset: `user_message_digests`."
+QDRANT_ROUTING_ANCHORS_COLLECTION = "Name of the Qdrant collection for routing anchors. Unset: `routing_anchors`."
+SYNAPLAN_ATTACH_SECRET = "Signs the token with which the capacity watchdog takes over a running chat stream. Empty: the web worker streams the answer itself."
+SYNAPLAN_RELAY_SECRET = "Secret the capacity watchdog presents when it hands a chat stream to PHP inside the pod. Empty: the hand-over is never accepted and PHP streams itself."
+ENABLE_LOCAL_GPT_OSS = "`true`, together with `AUTO_DOWNLOAD_MODELS=true` and an Ollama address, also downloads the local chat model `gpt-oss:20b` (about 14 GB) when the container starts. Unset: only the embedding model `bge-m3`."
+MIGRATION_MAX_ATTEMPTS = "How often the web pod tries to apply pending database migrations when it starts. After the last failure the container exits and does not serve from a half-updated database. Unset: 5."
+MIGRATION_RETRY_DELAY_SECONDS = "Seconds between two of those attempts. Unset: 5."
+SYNAPLAN_INIT_WAIT_ATTEMPTS = "Worker, scheduler and pump wait at start for the database, for the migrations the web pod applies, and for the web pod's health. This is the number of attempts for each of the three; `0` waits without a limit. Unset: 120."
+SYNAPLAN_INIT_WAIT_SECONDS = "Seconds between two of those attempts. Unset: 3."
+SYNAPLAN_REPAIR_PERMISSIONS = "`1` makes the container reset owner and mode of its writable directories (`var`, uploads) at every start, for example after a restore copied files in as another user. Unset: only a directory with the wrong owner is repaired."
+SYNAPLAN_HEALTH_TIMEOUT_SECONDS = "Seconds the image's healthcheck script waits for `/api/health` in the web role. The chart does not run that script on the web pod: its probes are `livenessProbe` and `readinessProbe` in the values. Unset: 5."
+SYNAPLAN_SCHEDULER_TICK_SECONDS = "Seconds the scheduler sleeps between two rounds. Each round writes its heartbeat and starts the jobs that are due. Unset: 60."
+SYNAPLAN_SCHEDULER_HOURLY_SECONDS = "Interval of the scheduler's hourly jobs (expired temporary files, expired approvals, new-model discovery, unpaid sign-ups), in seconds. Unset: 3600."
+SYNAPLAN_SCHEDULER_MODEL_HEALTH_SECONDS = "Interval of the model health check, which asks every provider for its model list without running a model, in seconds. Unset: 900."
+SYNAPLAN_SCHEDULER_MODEL_HEALTH_JITTER = "The model health check waits a random time of up to this many seconds first, so that installations do not all ask the providers in the same minute. At most 300. Unset: 120."
+SYNAPLAN_SCHEDULER_HEALTH_MAX_AGE_SECONDS = "Age in seconds at which the image's healthcheck script calls the scheduler's heartbeat stale. The chart does not run that script on the scheduler pod. Unset: 180."
+SYNAPLAN_WORKER_TIME_LIMIT = "Seconds after which the worker ends, and Kubernetes starts its container again. Unset: 3600."
+SYNAPLAN_WORKER_MEMORY_LIMIT = "Memory use at which the worker ends after its current job, and Kubernetes starts its container again. Unset: `512M`."
+LIVE_VOICE_UPSTREAM_ADDR = "`host:port` to which the web server inside the image forwards `/voice/ws`. Unset: `voice:8096`, the name of the live-voice container on a Compose stack."
+LOCK_DSN = "Where background jobs keep their locks. The chart sends the Redis address, so a lock holds across every pod."
+C2PA_SIGNER_TOKEN = "Token the application presents to the content credentials signer. The signing key itself is a file mounted into the pod, never a variable."
+WEB_SPEECH_ENABLED = "Chat dictation may fall back to the browser's own speech recognition when the server cannot transcribe. The browser sends that audio to its vendor's cloud. `false` keeps dictation on the server only, for an air-gapped or data-residency-bound installation. Unset: `true`."
+SIGNUP_IP_LIMIT = "New accounts per client address per hour, over email and social sign-up together. Unset: 5. The address is the visitor's only when `trustedProxies` names the ingress."
+SIGNUP_GLOBAL_LIMIT = "New accounts for the whole installation per 10 minutes. Reaching it also sends a mail to `APP_ADMIN_EMAIL`. Unset: 20."
+SETUP_WIZARD_ENABLED = "On an installation without any account, opening the app leads to a browser wizard at `/setup` that creates the first administrator, stores a provider key and sets the access policy; until then the API answers 503. `false` switches the wizard off for good, which is right for an installation that signs in through OIDC only. Unset: `true`."
+BOOTSTRAP_ADMIN_EMAIL = "Email of the first administrator, created when the web pod starts while no administrator exists. Set it together with the password: one of the two alone stops the container. An existing administrator is never changed."
+BOOTSTRAP_ADMIN_PASSWORD = "Password of the first administrator: 8 to 64 characters; below 16 characters it also needs an uppercase letter, a lowercase letter and a number."
+FRANKENPHP_WORKER_NUM = "PHP workers for short requests, the `api` pool. Unset: 16."
+FRANKENPHP_STREAM_WORKER_NUM = "PHP workers for AI streams, the `streams` pool. Unset: the same number as the `api` pool."
+FRANKENPHP_NUM_THREADS = "PHP threads at start. It must exceed the two pools together."
+FRANKENPHP_MAX_THREADS = "Most PHP threads."
+FRANKENPHP_MAX_WAIT_TIME = "How long a request waits for a free worker before the server answers 503 with `server_busy`. Unset: `15s`."
+FEATURE_FILES_MAIL_ENABLED = "Mails as files: `.eml` and `.msg` files can be uploaded to Files, a project or a chat, and the mail and its attachments are read. Off, both endings are refused like any unknown file type."
+FEATURE_FREEAPI_ENABLED = "Synaplan Demo: while no chat provider is set up, the first-run welcome screen offers a shared demo key (14 days, 40 messages a day), which only starts when an administrator clicks Start. The chart pins it off; set `features.freeApi: true` for an evaluation cluster."
+FEATURE_COMPUTE_ENABLED = "File work in chat: short Python or Node programs run in the compute sidecar. It needs the sidecar (`compute.url` and its token) and this switch. Off, every `/api/v1/compute/*` route answers 404."
+FEATURE_COMPUTE_WORKSPACES_ENABLED = "Keeps one folder per person between runs of file work (Files → Workspace). Needs file work itself."
+OPENAI_STORE_RESPONSES = "`true` lets OpenAI keep the answers of this installation's requests on its side. Unset: `false`."
+GOOGLE_CLOUD_PROJECT_ID = "Google Cloud project of Vertex AI, used together with `GOOGLE_VERTEX_ACCESS_TOKEN`. The Gemini API key needs neither."
+TAVILY_API_KEY = "Key of the web search provider Tavily. An administrator picks the active provider under System configuration → Web search; Brave stays the default."
+EXA_API_KEY = "Key of the web search provider Exa."
+FIRECRAWL_API_KEY = "Key of the web search provider Firecrawl."
+SPECSTREAM_API_KEY = "Key of the web search provider SpecStream."
+PERPLEXITY_API_KEY = "Perplexity key, for web search and for Perplexity as a chat provider."
+JINA_API_KEY = "Key of the reranking provider Jina."
+COHERE_API_KEY = "Key of the reranking provider Cohere."
+VOYAGE_API_KEY = "Key of the reranking provider Voyage."
+TIKA_RETRY_BACKOFF_MS = "Wait between two attempts to reach Tika, in milliseconds."
+TIKA_HTTP_USER = "User name, when the Tika server asks for HTTP basic authentication."
+TIKA_HTTP_PASS = "Password for that user."
+WHISPER_BINARY = "Path of the whisper program inside the image. Leave it unset on the image."
+WHISPER_MODELS_PATH = "Directory inside the container that holds the Whisper models."
+FFMPEG_BINARY = "Path of ffmpeg inside the image. Leave it unset on the image."
+MYSQL_DATABASE = "Read by the MariaDB container of a Compose stack, not by the application. On Kubernetes the database is set with `database.*`."
+MYSQL_USER = "As `MYSQL_DATABASE`: for the MariaDB container of a Compose stack."
+MYSQL_PASSWORD = "As `MYSQL_DATABASE`: for the MariaDB container of a Compose stack."
+MYSQL_ROOT_PASSWORD = "As `MYSQL_DATABASE`: for the MariaDB container of a Compose stack."
+EGRESS_PROXY = "Proxy for the application's outbound calls. It wins over `HTTPS_PROXY`; empty keeps the usual `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` behaviour."
+TIKA_MIN_LENGTH = "Fewest characters a text read by Tika must have to count as usable."
+TIKA_MIN_ENTROPY = "Lowest entropy a text read by Tika must have to count as usable; below it the text is treated as noise."
+
+# A default the sources do not state in a form the script can read.
+[defaults]
+FEATURE_FILES_MAIL_ENABLED = "true"
+FEATURE_FREEAPI_ENABLED = "`false`, pinned by the chart"
+FEATURE_COMPUTE_ENABLED = "on when the compute sidecar was set at the first start, else off"
+FEATURE_COMPUTE_WORKSPACES_ENABLED = "the same as file work"
+FEATURE_COMPUTE_EGRESS_ENABLED = "false"
+CONFIG_BRANDING_BRAND_ACCOUNT_DELETION_URL = ""
+CONFIG_BILLING_PLAN_MODELS = "the application's plan table"
+CONFIG_DOCUMENT_TOOLS_ALLOW_UPLOAD_EDIT = "false"
+CONFIG_DOCUMENT_TOOLS_KEEP_REVISIONS = "10"
+CONFIG_DOCUMENT_TOOLS_MAX_ITERATIONS = "8"
+CONFIG_DOCUMENT_TOOLS_MAX_OPS_PER_TURN = "24"
+CONFIG_MOBILE_UPDATE_ENFORCE_AFTER = ""
+CONFIG_MULTITASK_PLAN_ONLY_MULTI_STEP = "true"
+CONFIG_MULTITASK_RESEARCH_ENABLED = "false"
+CONFIG_TOOLS_APPROVAL_NOTIFY = "instant"
+CONFIG_TOOLS_CUSTOM_HTTP_ALLOW_PLAIN_HTTP = "false"
+CONFIG_TOOLS_CUSTOM_HTTP_MAX_RESPONSE_BYTES = "1048576"
+
+# ---------------------------------------------------------------------------
+# Read by the application or its start scripts, and not set by an operator.
+# Heading -> variable -> what sets it, and what it is for.
+# ---------------------------------------------------------------------------
+
+[internal."Set by the chart"]
+SYNAPLAN_ROLE = "`worker`, `scheduler` or `pump` on the pods of that name: the process the image runs there. The web pod leaves it unset and runs `web`."
+SYNAPLAN_WEB_HEALTH_URL = "On the worker, scheduler and pump pods: the health address of the release's own Service. Those roles wait for it before they start."
+SYNAPLAN_K8S_NAMESPACE = "With `watchdog.enabled`: the namespace of the pod, from the Downward API. The capacity watchdog reports where each pod runs."
+SYNAPLAN_K8S_NODE = "With `watchdog.enabled`: the node the pod runs on, from the Downward API."
+SYNAPLAN_K8S_DEPLOYMENT = "With `watchdog.enabled`: the name of the Deployment the pod belongs to."
+SYNAPLAN_K8S_CONTAINER = "With `watchdog.enabled`: the name of the container."
+SYNAPLAN_CPU_REQUEST = "With `watchdog.enabled`: the CPU request of the role, as written in its `resources`."
+SYNAPLAN_MEMORY_LIMIT = "With `watchdog.enabled`: the memory limit of the role, as written in its `resources`."
+
+[internal."Set by Kubernetes or by the web server in the image"]
+KUBERNETES_SERVICE_HOST = "Kubernetes sets it in every pod. With it set, the service status page never names a `docker compose` command as the way to recover a service."
+REMOTE_ADDR = "Address of the connecting peer, set by the web server for every request. The last hop when the visitor's address is resolved."
+SERVER_ADDR = "Address of the server, set by the web server."
+SERVER_SOFTWARE = "Name and version of the web server, shown in the admin system information."
+FRANKENPHP_WORKER = "Set by the web server in the image (FrankenPHP) where it runs the application as a worker. With it, the application answers requests in the worker loop."
+
+[internal."Set in the image"]
+APP_VERSION = "The release version, written into the image when it is built. The application reports it and compares it in the update check."
+BASELINE_MIGRATION = "The migration an older database without migration records is registered at. It changes only together with a migration rollup."
+OLLAMA_STATUS_FILE = "File the start script writes the progress of a model download to. The application reads a fixed path, so another path hides the progress."
+SYNAPLAN_RUNTIME_DIR = "Directory of the role's state files (scheduler heartbeat, worker start mark). The healthcheck reads the same path."
+SYNAPLAN_AUTOLOAD_PATH = "The Composer autoloader the start script loads for its check of the first administrator's settings."
+SYNAPLAN_WATCHDOG_BIN = "Path of the capacity watchdog program in the image."
+WATCHDOG_RESTART_DELAY = "Seconds before the capacity watchdog is started again after it ended. Unset: 1."
+
+[internal."Set by other ways to install"]
+SYNAPLAN_PLATFORM = "A hint the Compose, AWS, Elestio and Coolify files set. It picks the update guide the admin update notice links to. The chart does not set it, and the application then uses `selfhost`."
+SYNDBHOST = "Per-node address a multi-node installation's own scripts export. The application only reports it."
+
+[internal."For development and tests"]
+CI = "Set by a CI runner. With it, the demo client never calls a real third-party server."
+PLUGINS_DIR = "Directory the application loads plugins from. A test points it at a fixture directory. Unset: `/plugins`."
+BOOT_STATUS_FILE = "File the web role writes its start steps to, for the first-run page of a development stack."
+SEED_DEMO_DATA = "With `APP_ENV=dev` or `test`: `true` loads the demo accounts into an empty database. Production never loads them."
+FRANKENPHP_BUSY_PROFILE = "`1` gives a development stack the two worker pools of production, for load tests."
+PHP_OPCACHE_VALIDATE_TIMESTAMPS = "With `APP_ENV=test`: whether PHP checks its files for changes."
+SYNAPLAN_SCHEDULER_MAX_CYCLES = "Rounds after which the scheduler stops; `0` runs until it is stopped. The image's own tests set it."
+FEATURE_HELP = "Not one of the switches of part 2. `true` is copied into the configuration the web app loads, and no page of the release above reads it."
+
+# ---------------------------------------------------------------------------
+# Variables of the containers this chart starts beside the application.
+# Container -> variable -> the chart value that sets it, and what it is for.
+# ---------------------------------------------------------------------------
+
+[containers."Text-to-speech (`tts.enabled`)"]
+DEFAULT_VOICE = "`tts.defaultVoice`. The voice for a request that names neither a voice nor a language."
+MAX_TEXT_LENGTH = "`tts.maxTextLength`. Most characters of one request; a longer text is refused."
+SYNTH_WORKERS = "`tts.synthWorkers`. Number of threads that synthesize speech."
+
+[containers."Meeting notes: the transcriber (`synascriber.enabled`)"]
+TRANSCRIBER_MODE = "Fixed by the chart: `jitsi`, and `opentalk` in the second Deployment that `synascriber.opentalk.enabled` adds. One process serves one of the two."
+TRANSCRIBER_PORT = "`synascriber.transcriber.port`. Port the transcriber listens on; the chart uses it for the container port and the Service alike."
+TRANSCRIBER_LANGUAGE = "`synascriber.transcriber.language`. Language assumed until a meeting says otherwise: `auto`, or a Whisper language code such as `de`."
+COMMIT_AFTER_MS = "`synascriber.transcriber.commitAfterMs`. Longest audio window in milliseconds before a caption is requested; most windows end earlier, at a pause."
+PREVIEW_EVERY_MS = "`synascriber.transcriber.previewEveryMs`. Interval of the live caption preview while a person speaks, in milliseconds. `0` sends one caption per audio window."
+SYNAPLAN_URL = "Fixed by the chart: the release's own Service, the address at which the transcriber reaches Synaplan."
+SYNAPLAN_TRANSCRIBER_SECRET = "`synascriber.secrets.transcriberSecret`, or a secret the chart generates and keeps. Shared with the meeting-notes plugin, which gets the same value from the registration Job."
+TRANSCRIBER_AUTH_TOKEN = "`synascriber.secrets.transcriberToken`, or a token the chart generates and keeps. The bearer token Jitsi's bridge presents to the transcriber."
+OPENTALK_CONTROLLER_URL = "`synascriber.opentalk.controllerUrl`. The OpenTalk controller the transcriber calls."
+OPENTALK_LIVEKIT_URL = "`synascriber.opentalk.livekitUrl`. LiveKit, as the transcriber reaches it."
+OPENTALK_SERVICE_KEY = "`synascriber.secrets.opentalkServiceKey`. An `id:secret` pair: one of the controller's service API keys, with which the transcriber calls the controller."
+OPENTALK_INIT_KEY = "`synascriber.secrets.opentalkInitKey`. An `id:secret` pair with which OpenTalk calls the transcriber; the same pair is the controller's transcription API key."
+
+[containers."Meeting notes: the registration Job (`synascriber.enabled`)"]
+SYNAPLAN_WEB = "Fixed by the chart: the release's own Service. The Job waits until its health address answers."
+SYNAPLAN_HOST = "Fixed by the chart: the host name of `publicUrl`, sent as the `Host` header of that health request."
+SETTINGS = "Built from `synascriber.registration.settings.*`: the plugin's settings as one JSON object, which the Job writes into Synaplan."
+STT_MODEL = "`synascriber.registration.settings.sttModel`. Model name the plugin sends to the speech-to-text server. Empty writes nothing. A value needs Synaplan 5.6.0 or newer."
+STT_API_KEY = "`synascriber.secrets.sttApiKey`. Key of the speech-to-text server. Empty writes nothing, and a key the plugin already holds stays. Needs Synaplan 5.6.0 or newer."
+TRANSCRIBER_SECRET = "The same secret the transcriber gets as `SYNAPLAN_TRANSCRIBER_SECRET`. The Job writes it into the plugin's settings."
+PROSODY_SECRET = "`synascriber.secrets.prosodySecret`, or a secret the chart generates and keeps. Shared between the plugin and Jitsi's Prosody module."

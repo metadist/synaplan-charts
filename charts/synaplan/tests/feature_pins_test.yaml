@@ -1,0 +1,67 @@
+suite: feature pins
+# featurePins takes any BCONFIG switch (GROUP.SETTING -> FEATURE_*) and needs
+# synaplan >= 5.0.0. A group whose switches the application reads from
+# FEATURE_* only since a later release has that release beside the featurePins
+# loop (templates/_helpers.tpl). The image tags below follow those numbers.
+templates:
+  - deployment.yaml
+  - init-scripts-configmap.yaml
+set:
+  appSecret: test
+  database:
+    password: test
+tests:
+  - it: renders a coding gateway switch as FEATURE_MESSAGES_GATEWAY_*
+    template: deployment.yaml
+    set:
+      image.tag: 6.5.0
+      featurePins:
+        MESSAGES_GATEWAY.ENABLED: true
+        MESSAGES_GATEWAY.ALLOW_OPERATOR_KEY: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: FEATURE_MESSAGES_GATEWAY_ENABLED
+            value: "true"
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: FEATURE_MESSAGES_GATEWAY_ALLOW_OPERATOR_KEY
+            value: "false"
+          count: 1
+
+  - it: refuses a coding gateway switch on an image that does not read it
+    template: deployment.yaml
+    set:
+      image.tag: 6.4.1
+      featurePins:
+        MESSAGES_GATEWAY.ENABLED: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'featurePins\.MESSAGES_GATEWAY\.ENABLED needs synaplan >= 6\.5\.0, the first release that reads FEATURE_MESSAGES_GATEWAY_ENABLED'
+
+  - it: refuses the mail-files switch on an image that does not read it
+    template: deployment.yaml
+    set:
+      image.tag: 6.3.0
+      featurePins:
+        FILES.MAIL_ENABLED: false
+    asserts:
+      - failedTemplate:
+          errorPattern: 'featurePins\.FILES\.MAIL_ENABLED needs synaplan >= 6\.4\.0, the first release that reads FEATURE_FILES_MAIL_ENABLED'
+
+  - it: leaves any other feature pin to the general gate
+    template: deployment.yaml
+    set:
+      image.tag: 5.10.2
+      featurePins:
+        COMPUTE.EGRESS_ENABLED: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: FEATURE_COMPUTE_EGRESS_ENABLED
+            value: "false"
+          count: 1

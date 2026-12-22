@@ -53,6 +53,13 @@ make all
   reads it and a helm-unittest case. Keep the group list in
   `_helpers.tpl` level with `ConfigEnvOverride::OVERRIDABLE_GROUPS` in
   `metadist/synaplan`.
+- **Every variable is listed.** `docs/environment-variables.md` names each
+  environment variable of the application with what it does and the value
+  that sets it. It is generated: run
+  `python3 scripts/environment-reference.py --app <checkout of metadist/synaplan>`
+  after the application or the chart changed a variable, and commit the
+  result. Never edit the file by hand. A chart value or a missing comment
+  goes into `scripts/environment-reference.toml`.
 
 ## CI Pipeline
 

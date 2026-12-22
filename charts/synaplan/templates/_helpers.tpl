@@ -824,6 +824,10 @@ feature pins (null = not emitted). Shared by every role through synaplan.env.
 {{- $pinnedNames = append $pinnedNames $envName }}
 {{- $_ := set $extraPins $envName $value }}
 {{- $featurePinned = true }}
+{{- /* A group whose switches the application reads from FEATURE_* only since a later release. An older image ignores the pin, and the operator would believe the switch is set. */}}
+{{- with index (dict "FILES" "6.4.0" "MESSAGES_GATEWAY" "6.5.0") (upper (index (splitn "." 2 $key) "_0")) }}
+{{- include "synaplan.requireMinImage" (dict "ctx" $ "what" (printf "featurePins.%s" $key) "min" . "why" (printf ", the first release that reads %s" $envName) "leave" "leave that key out of featurePins") }}
+{{- end }}
 {{- end }}
 {{- /* FEATURE_* pins for the September 2026 feature waves are read by
        synaplan >= 5.0.0; an older image ignores them, so the operator would
@@ -973,15 +977,16 @@ feature pins (null = not emitted). Shared by every role through synaplan.env.
 {{- end }}
 
 {{/*
-Admin settings that live in BCONFIG. Synaplan >= 5.1.0 reads
+Admin settings that live in BCONFIG. Synaplan >= 6.1.0 reads
 CONFIG_<GROUP>_<SETTING> (ConfigEnvOverride::envVarFor) and locks the admin
-field. 5.0.6 ignores those variables, so a semver tag below 5.1.0 fails the
-render instead of installing a pin that does nothing. That includes an older
-prerelease such as 5.0.6-alpine. A prerelease of 5.1.0 or newer is accepted.
-A tag that is not a complete semver (a branch name, a digest) skips the check.
-A group the application reads from a later release has that release in
-$groupSince, and a key of that group fails the render below it the same way.
+field. 6.0.0 and older ignore those variables, so a semver tag below 6.1.0
+fails the render instead of installing a pin that does nothing. That includes
+an older prerelease such as 6.0.0-alpine. A prerelease of 6.1.0 or newer is
+accepted. A tag that is not a complete semver (a branch name, a digest) skips
+the check. A group the application reads from a later release has that release
+in $groupSince, and a key of that group fails the render below it the same way.
 SYSTEM_FLAGS is held there for one key, the cost budget gate.
+The group list is ConfigEnvOverride::OVERRIDABLE_GROUPS of metadist/synaplan.
 */}}
 {{- define "synaplan.settingsEnv" -}}
 {{- $settings := .Values.settings }}
@@ -996,14 +1001,19 @@ SYSTEM_FLAGS is held there for one key, the cost budget gate.
 {{- else if not (kindIs "map" $secrets) }}
 {{- fail "settingSecrets must be a map of BCONFIG name to {name, key} (an existing Secret)" }}
 {{- end }}
-{{- $groups := list "ACCESS" "AGENTS" "BILLING" "BRANDING" "BUNDLE" "COMPUTE" "CONVERSATION_SUMMARY" "DESKTOP_AGENT" "DIGEST" "DOCUMENT_TOOLS" "DROPBOX" "IAM" "M365" "MARKETING_NEWS" "MCP" "MEDIA" "MOBILE" "MULTITASK" "PLATFORM_LINKS" "PROGRESS_NARRATION" "QDRANT_SEARCH" "SAVEDTASKS" "SYSTEM_FLAGS" "TOOLS" "USAGE_TAXIMETER" "WORKFLOWS" }}
-{{- /* Group -> the first release that reads its CONFIG_* variables, for a group that joined after 5.1.0. This is the one place that holds the number. */}}
+{{- $groups := list "ACCESS" "AGENTS" "BILLING" "BRANDING" "BUNDLE" "CHAT" "CHAT_ARTIFACTS" "CHAT_WELCOME" "COMPUTE" "CONVERSATION_SUMMARY" "DESKTOP_AGENT" "DIGEST" "DOCUMENT_TOOLS" "DROPBOX" "EGRESS" "IAM" "M365" "MARKETING_NEWS" "MCP" "MEDIA" "MESSAGES_GATEWAY" "MOBILE" "MODULES" "MULTITASK" "PLATFORM_LINKS" "PROGRESS_NARRATION" "PROJECTS" "QDRANT_SEARCH" "SAVEDTASKS" "SEARCH" "SIGNUP" "SYSTEM_FLAGS" "TOOLS" "USAGE_TAXIMETER" "WORKFLOWS" }}
+{{- /* Group -> the first release that reads its CONFIG_* variables, for a group that joined after 6.1.0. This is the one place that holds the number. */}}
 {{- /* SYSTEM_FLAGS: the application pins the group since 6.1.0. The chart holds it at the first release that reads the cost budget gate (SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED) from the stored switch. An older image decides the gate from COST_BUDGET_GATE_ENABLED alone and would ignore the pin without a word. */}}
-{{- $groupSince := dict "BILLING" "6.3.0" "SYSTEM_FLAGS" "6.3.0" }}
+{{- $groupSince := dict "BILLING" "6.3.0" "MESSAGES_GATEWAY" "6.5.0" "PROJECTS" "6.4.0" "SYSTEM_FLAGS" "6.3.0" }}
 {{- /* Group -> the reason in the failure, for a group that is held for one key. Any other group says that its release is the first to read CONFIG_<GROUP>_*. */}}
 {{- $groupWhy := dict "SYSTEM_FLAGS" ", the first release that reads the cost budget gate from the stored switch" }}
 {{- /* Keys the application stores encrypted, or that are bookkeeping. A CONFIG_ pin is returned as plaintext and then decrypted, so it can never work. */}}
 {{- $excluded := list "M365.CLIENT_SECRET" "DROPBOX.APP_SECRET" "DIGEST.CURSOR" }}
+{{- /* Switches the application reads from one variable of their own and never from CONFIG_*: one switch has one name. Key -> where it is set in this chart. */}}
+{{- $named := dict "PROJECTS.ENABLED" "PROJECTS_ENABLED under env (1, admins or 0)" "PROJECTS.BOARD_ENABLED" "PROJECTS_BOARD_ENABLED under env (1, admins or 0)" }}
+{{- range list "ENABLED" "ALLOW_OPERATOR_KEY" "MCP_TOOLS_ENABLED" "MCP_TOOLS_WITH_CLIENT_TOOLS" "CONTEXT_INJECTION_ENABLED" "BUDGET_NOTICE_ENABLED" "SESSION_SUMMARY_ENABLED" }}
+{{- $_ := set $named (printf "MESSAGES_GATEWAY.%s" .) (printf "featurePins.\"MESSAGES_GATEWAY.%s\" (true or false)" .) }}
+{{- end }}
 {{- /* BCONFIG name behind each features.* pin. A bool there already emits FEATURE_* (or REGISTRATION_ENABLED / GUEST_CHAT_ENABLED), which wins over CONFIG_*. */}}
 {{- $featureKeys := dict "groups" "IAM.GROUPS_ENABLED" "sharing" "IAM.SHARING_ENABLED" "userSearch" "IAM.USER_SEARCH_ENABLED" "directorySync" "IAM.DIRECTORY_SYNC_ENABLED" "groupPolicies" "IAM.GROUP_POLICIES_ENABLED" "agents" "AGENTS.ENABLED" "workflows" "WORKFLOWS.BUILDER_ENABLED" "tools" "TOOLS.REGISTRY_ENABLED" "toolApprovals" "TOOLS.APPROVALS_ENABLED" "customHttpTools" "TOOLS.CUSTOM_HTTP_ENABLED" "documentTools" "DOCUMENT_TOOLS.ENABLED" "desktopAgent" "DESKTOP_AGENT.ENABLED" "platformLinks" "PLATFORM_LINKS.ENABLED" "urlFetch" "MULTITASK.URL_FETCH_ENABLED" "compute" "COMPUTE.ENABLED" "freeApi" "FREEAPI.ENABLED" "registration" "ACCESS.REGISTRATION_ENABLED" "guestChat" "ACCESS.GUEST_CHAT_ENABLED" }}
 {{- $pinned := list }}
@@ -1021,16 +1031,19 @@ SYSTEM_FLAGS is held there for one key, the cost budget gate.
 {{- if and (kindIs "map" $signup) (ne ($signup.mode | default "" | toString | trim) "") }}
 {{- $pinned = append $pinned "ACCESS.REGISTRATION_MODE" }}
 {{- end }}
+{{- if and (kindIs "map" $signup) (kindIs "bool" $signup.paused) }}
+{{- $pinned = append $pinned "SIGNUP.PAUSED" }}
+{{- end }}
 {{- $rendered := dict }}
 {{- $secretRefs := dict }}
 {{- range $key, $value := $settings }}
 {{- if has $key (keys $secrets) }}
 {{- fail (printf "settings.%s is also set under settingSecrets. Use one of them." $key) }}
 {{- end }}
-{{- $_ := set $rendered $key (include "synaplan.settingLiteral" (dict "key" $key "value" $value "groups" $groups "excluded" $excluded "pinned" $pinned)) }}
+{{- $_ := set $rendered $key (include "synaplan.settingLiteral" (dict "key" $key "value" $value "groups" $groups "excluded" $excluded "named" $named "pinned" $pinned)) }}
 {{- end }}
 {{- range $key, $spec := $secrets }}
-{{- include "synaplan.settingKey" (dict "key" $key "groups" $groups "excluded" $excluded "pinned" $pinned) }}
+{{- include "synaplan.settingKey" (dict "key" $key "groups" $groups "excluded" $excluded "named" $named "pinned" $pinned) }}
 {{- if not (kindIs "map" $spec) }}
 {{- fail (printf "settingSecrets.%s must be {name, key} naming an existing Secret" $key) }}
 {{- end }}
@@ -1051,9 +1064,9 @@ SYSTEM_FLAGS is held there for one key, the cost budget gate.
 {{- end }}
 {{- if gt (len $envSeen) 0 }}
 {{- $tag := .Values.image.tag | default .Chart.AppVersion | toString | trimPrefix "v" }}
-{{- /* Full semver only. A prefix match would send 5.0.6_branch into semverCompare, which aborts the render. A constraint without a prerelease ignores prereleases, so >=5.1.0-0 is what rejects 5.0.6-alpine and still accepts 5.1.0-rc.1. */}}
-{{- if and (regexMatch `^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$` $tag) (not (semverCompare ">=5.1.0-0" $tag)) }}
-{{- fail (printf "settings / settingSecrets need synaplan >= 5.1.0 (the release that reads CONFIG_<GROUP>_<SETTING>); effective image tag is %q, which ignores them. Set image.tag to 5.1.0 or newer (a 5.1.0 prerelease is accepted; 5.0.6-alpine is not), or leave settings empty." $tag) }}
+{{- /* Full semver only. A prefix match would send 5.0.6_branch into semverCompare, which aborts the render. A constraint without a prerelease ignores prereleases, so >=6.1.0-0 is what rejects 6.0.0-alpine and still accepts 6.1.0-rc.1. */}}
+{{- if and (regexMatch `^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$` $tag) (not (semverCompare ">=6.1.0-0" $tag)) }}
+{{- fail (printf "settings / settingSecrets need synaplan >= 6.1.0 (the release that reads CONFIG_<GROUP>_<SETTING>); effective image tag is %q, which ignores them. Set image.tag to 6.1.0 or newer (a 6.1.0 prerelease is accepted; 6.0.0-alpine is not), or leave settings empty." $tag) }}
 {{- end }}
 {{- /* An older image ignores the pin of a later group. Same rule as above: a complete semver is compared with a prerelease-aware minimum. */}}
 {{- range $envName, $key := $envSeen }}
@@ -1101,6 +1114,11 @@ the include output is empty.
 {{- if has (upper $key) $excludedUpper }}
 {{- fail (printf "settings.%s cannot be pinned: the application stores it encrypted or uses it as bookkeeping, and a CONFIG_ value would not take effect. Leave it unset." $key) }}
 {{- end }}
+{{- range $namedKey, $where := (.named | default dict) }}
+{{- if eq (upper $key) (upper $namedKey) }}
+{{- fail (printf "settings.%s is a switch with a variable of its own, and the application does not read it from CONFIG_*. Set %s." $key $where) }}
+{{- end }}
+{{- end }}
 {{- $group := upper (index (splitn "." 2 $key) "_0") }}
 {{- if not (has $group .groups) }}
 {{- fail (printf "settings.%s is not an admin setting the application reads from CONFIG_*. Known groups: %s. Feature on/off switches belong in features.* or featurePins." $key (join ", " .groups)) }}
@@ -1110,7 +1128,7 @@ the include output is empty.
 {{- $pinnedUpper = append $pinnedUpper (upper .) }}
 {{- end }}
 {{- if has (upper $key) $pinnedUpper }}
-{{- fail (printf "settings.%s is already pinned by features.*, featurePins or signup.mode. Leave it out of settings; that pin wins." $key) }}
+{{- fail (printf "settings.%s is already pinned by features.*, featurePins or signup.*. Leave it out of settings; that pin wins." $key) }}
 {{- end }}
 {{- end }}
 

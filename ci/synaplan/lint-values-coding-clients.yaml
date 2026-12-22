@@ -1,0 +1,18 @@
+# An install that offers coding clients (Claude Code and others) the gateway
+# on POST /v1/messages, set from values alone: the on/off switches as
+# featurePins, every other setting as settings. Needs synaplan >= 6.5.0.
+appSecret: lint
+database:
+  password: lint
+image:
+  tag: "6.5.0"
+publicUrl: https://synaplan.example.test
+featurePins:
+  MESSAGES_GATEWAY.ENABLED: true
+  MESSAGES_GATEWAY.ALLOW_OPERATOR_KEY: false
+settings:
+  "MESSAGES_GATEWAY.UPSTREAM_URL": "https://api.anthropic.com"
+  "MESSAGES_GATEWAY.WEB_SEARCH_MODE": "off"
+  "MESSAGES_GATEWAY.MCP_MAX_ITERATIONS": 6
+  "MESSAGES_GATEWAY.MODEL_ALIASES":
+    claude-sonnet: gpt-oss-120b
