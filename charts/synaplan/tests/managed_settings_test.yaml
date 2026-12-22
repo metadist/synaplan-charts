@@ -1,4 +1,7 @@
 suite: managed settings
+# The application reads CONFIG_<GROUP>_<SETTING> since 6.1.0. A group that
+# joined later has its release in $groupSince (templates/_helpers.tpl). The
+# image tags below follow those numbers.
 templates:
   - deployment.yaml
   - init-scripts-configmap.yaml
@@ -10,17 +13,221 @@ set:
     IAM.EVERYONE_SHARES: admins_only
     MCP.CLIENT_ENABLED: false
 tests:
-  - it: refuses a Synaplan older than 5.1.0
+  - it: refuses a Synaplan older than 6.1.0
     template: deployment.yaml
     set:
-      image.tag: 5.0.6
+      image.tag: 6.0.0
     asserts:
       - failedTemplate:
-          errorPattern: "5\\.1\\.0"
+          errorPattern: "settings / settingSecrets need synaplan >= 6\\.1\\.0"
 
-  - it: renders on Synaplan 5.1.0
+  - it: refuses the chart's own older default image
     template: deployment.yaml
     set:
-      image.tag: 5.1.0
+      image.tag: 5.10.2
+    asserts:
+      - failedTemplate:
+          errorPattern: 'effective image tag is "5\.10\.2", which ignores them'
+
+  - it: refuses a prerelease of an older Synaplan
+    template: deployment.yaml
+    set:
+      image.tag: 6.0.0-alpine
+    asserts:
+      - failedTemplate:
+          errorPattern: "6\\.1\\.0"
+
+  - it: renders on Synaplan 6.1.0
+    template: deployment.yaml
+    set:
+      image.tag: 6.1.0
     asserts:
       - notFailedTemplate: {}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_IAM_EVERYONE_SHARES
+            value: admins_only
+          count: 1
+
+  - it: accepts a prerelease of Synaplan 6.1.0
+    template: deployment.yaml
+    set:
+      image.tag: 6.1.0-rc.1
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: skips the check for a tag that is not a complete semver
+    template: deployment.yaml
+    set:
+      image.tag: main
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: takes every group the application reads since 6.1.0
+    template: deployment.yaml
+    set:
+      image.tag: 6.1.0
+      settings:
+        CHAT.EXPORT_ENABLED: false
+        CHAT_ARTIFACTS.ENABLED: true
+        CHAT_WELCOME.SHOW_STORE_CARDS: false
+        EGRESS.POLICY: allowlist
+        MODULES.GATE_WHATSAPP: false
+        SEARCH.AI_ENABLED: true
+        SIGNUP.PAUSED: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_CHAT_EXPORT_ENABLED
+            value: "false"
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_CHAT_ARTIFACTS_ENABLED
+            value: "true"
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_CHAT_WELCOME_SHOW_STORE_CARDS
+            value: "false"
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_EGRESS_POLICY
+            value: allowlist
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_MODULES_GATE_WHATSAPP
+            value: "false"
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_SEARCH_AI_ENABLED
+            value: "true"
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_SIGNUP_PAUSED
+            value: "true"
+          count: 1
+
+  - it: refuses a group the application does not read from CONFIG_*
+    template: deployment.yaml
+    set:
+      image.tag: 6.1.0
+      settings:
+        RESEARCH.MAX_ACTIVE_RUNS: 3
+    asserts:
+      - failedTemplate:
+          errorPattern: "settings\\.RESEARCH\\.MAX_ACTIVE_RUNS is not an admin setting the application reads from CONFIG_\\*"
+
+  - it: refuses the sign-up pause in settings when signup.paused sets it
+    template: deployment.yaml
+    set:
+      image.tag: 6.1.0
+      signup:
+        paused: true
+      settings:
+        SIGNUP.PAUSED: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "settings\\.SIGNUP\\.PAUSED is already pinned by features\\.\\*, featurePins or signup\\.\\*"
+
+  - it: renders a Projects limit as CONFIG_PROJECTS_*
+    template: deployment.yaml
+    set:
+      image.tag: 6.4.0
+      settings:
+        PROJECTS.MAX_SOURCES: 200
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_PROJECTS_MAX_SOURCES
+            value: "200"
+          count: 1
+
+  - it: refuses a Projects limit on an image that does not read it
+    template: deployment.yaml
+    set:
+      image.tag: 6.3.0
+      settings:
+        PROJECTS.MAX_SOURCES: 200
+    asserts:
+      - failedTemplate:
+          errorPattern: "settings\\.PROJECTS\\.MAX_SOURCES needs synaplan >= 6\\.4\\.0, the first release that reads CONFIG_PROJECTS_\\*"
+
+  - it: sends the Projects switch to its own variable
+    template: deployment.yaml
+    set:
+      image.tag: 6.4.0
+      settings:
+        PROJECTS.ENABLED: admins
+    asserts:
+      - failedTemplate:
+          errorPattern: "settings\\.PROJECTS\\.ENABLED is a switch with a variable of its own.* Set PROJECTS_ENABLED under env"
+
+  - it: renders the settings of the coding gateway as CONFIG_MESSAGES_GATEWAY_*
+    template: deployment.yaml
+    set:
+      image.tag: 6.5.0
+      settings:
+        MESSAGES_GATEWAY.UPSTREAM_URL: https://api.anthropic.com
+        MESSAGES_GATEWAY.WEB_SEARCH_MODE: "off"
+        MESSAGES_GATEWAY.MCP_MAX_ITERATIONS: 6
+        MESSAGES_GATEWAY.MODEL_ALIASES:
+          claude-sonnet: gpt-oss-120b
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_MESSAGES_GATEWAY_UPSTREAM_URL
+            value: https://api.anthropic.com
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_MESSAGES_GATEWAY_WEB_SEARCH_MODE
+            value: "off"
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_MESSAGES_GATEWAY_MCP_MAX_ITERATIONS
+            value: "6"
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_MESSAGES_GATEWAY_MODEL_ALIASES
+            value: '{"claude-sonnet":"gpt-oss-120b"}'
+          count: 1
+
+  - it: refuses a coding gateway setting on an image that does not read it
+    template: deployment.yaml
+    set:
+      image.tag: 6.4.1
+      settings:
+        MESSAGES_GATEWAY.WEB_SEARCH_MODE: "off"
+    asserts:
+      - failedTemplate:
+          errorPattern: "settings\\.MESSAGES_GATEWAY\\.WEB_SEARCH_MODE needs synaplan >= 6\\.5\\.0, the first release that reads CONFIG_MESSAGES_GATEWAY_\\*"
+
+  - it: sends a coding gateway switch to featurePins
+    template: deployment.yaml
+    set:
+      image.tag: 6.5.0
+      settings:
+        MESSAGES_GATEWAY.ENABLED: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'settings\.MESSAGES_GATEWAY\.ENABLED is a switch with a variable of its own.* Set featurePins\."MESSAGES_GATEWAY\.ENABLED"'

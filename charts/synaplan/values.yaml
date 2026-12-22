@@ -333,26 +333,35 @@ features:
 # variable the same way the application does: COMPUTE.EGRESS_ENABLED ->
 # FEATURE_COMPUTE_EGRESS_ENABLED, MODULES.GATE_TIKA -> FEATURE_MODULES_GATE_TIKA.
 # Values must be true or false. A key that maps to the same variable as a
-# features.* entry fails the render. Examples:
+# features.* entry fails the render. Two groups are read from a later
+# release, and a key of theirs fails the render below it: FILES from 6.4.0,
+# MESSAGES_GATEWAY (the gateway for coding clients) from 6.5.0.
+# docs/environment-variables.md lists every switch. Examples:
 #   featurePins:
 #     COMPUTE.EGRESS_ENABLED: false
 #     MULTITASK.MCP_FETCH_ENABLED: false
 #     MODULES.GATE_TIKA: true
+#     MESSAGES_GATEWAY.ENABLED: true
 featurePins: {}
 
 # Admin settings stored in the database (BCONFIG), keyed by their name
-# GROUP.SETTING. Synaplan >= 5.1.0 reads each one from
+# GROUP.SETTING. Synaplan >= 6.1.0 reads each one from
 # CONFIG_<GROUP>_<SETTING> and locks the field in the admin UI. An empty
 # map leaves the database value. true/false are sent as "true"/"false".
 # A map or list is sent as JSON (for IAM.DIRECTORY_GROUP_NAMES).
 # These keys are refused: the application stores them encrypted or uses
 # them as bookkeeping, so a pin would not take effect:
 #   M365.CLIENT_SECRET, DROPBOX.APP_SECRET, DIGEST.CURSOR
-# A key that features.* or featurePins already pins is refused too.
-# A semver image tag below 5.1.0 fails the render (5.0.6 ignores CONFIG_*).
+# A key that features.*, featurePins or signup.* already pins is refused too.
+# So is a switch with a variable of its own: PROJECTS.ENABLED and
+# PROJECTS.BOARD_ENABLED (PROJECTS_ENABLED, PROJECTS_BOARD_ENABLED under env)
+# and the on/off switches of MESSAGES_GATEWAY (featurePins).
+# A semver image tag below 6.1.0 fails the render (6.0.0 and older ignore
+# CONFIG_*).
 # A group the application reads from a later release fails the render below
-# that release. BILLING and SYSTEM_FLAGS are two: see "Seats and billing" in
-# the README.
+# that release: BILLING and SYSTEM_FLAGS from 6.3.0 (see "Seats and billing"
+# in the README), PROJECTS from 6.4.0, MESSAGES_GATEWAY from 6.5.0.
+# docs/environment-variables.md lists every setting with its default.
 # The cost budget gate is set here as SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED,
 # not as COST_BUDGET_GATE_ENABLED under env. The application stores the
 # switch as on at its first start, a stored value replaces that variable,
@@ -364,18 +373,20 @@ featurePins: {}
 #     "BRANDING.BRAND_NAME": "Example Corp"
 #     "IAM.DIRECTORY_GROUP_NAMES":
 #       synaplan-users: "Synaplan users"
+#     "MESSAGES_GATEWAY.UPSTREAM_URL": "https://api.anthropic.com"
+#     "MESSAGES_GATEWAY.WEB_SEARCH_MODE": "off"
 
-# -- BCONFIG admin settings (GROUP.SETTING -> CONFIG_*). Empty = database default. Requires synaplan >= 5.1.0.
+# -- BCONFIG admin settings (GROUP.SETTING -> CONFIG_*). Empty = database default. Requires synaplan >= 6.1.0.
 settings: {}
 
 # The same settings, with the value read from an existing Secret so it is
-# not written into the pod spec. Same key rules and the same 5.1.0 gate.
+# not written into the pod spec. Same key rules and the same 6.1.0 gate.
 #   settingSecrets:
 #     "M365.CLIENT_ID":
 #       name: synaplan-m365
 #       key: client-id
 
-# -- BCONFIG admin settings whose value comes from a Secret ({name, key}). Requires synaplan >= 5.1.0.
+# -- BCONFIG admin settings whose value comes from a Secret ({name, key}). Requires synaplan >= 6.1.0.
 settingSecrets: {}
 
 # First administrator for installs with local accounts. SSO-only installs

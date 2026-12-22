@@ -125,7 +125,8 @@ features:
 Any other flag the application reads as `FEATURE_<GROUP>_<SETTING>` goes in
 `featurePins`, keyed by the BCONFIG name (`COMPUTE.EGRESS_ENABLED`,
 `MULTITASK.MCP_FETCH_ENABLED`, `MODULES.GATE_TIKA`). Do not also set those
-variables in `env`. The render fails on a duplicate.
+variables in `env`. The render fails on a duplicate. `FILES.*` needs Synaplan
+6.4.0 and `MESSAGES_GATEWAY.*` needs 6.5.0; the render fails below.
 
 Who can create an account, the human check, and the ingress address are
 `signup`, `humanCheck`, `social` and `trustedProxies` on the synaplan chart
@@ -162,7 +163,7 @@ Provider toggles need synaplan >= 4.3.6. `only` cannot be combined with
 Redis is on by default (`redis.enabled`). The worker and the scheduler are on
 by default. They share the same environment as the web pod.
 
-## Admin settings (synaplan >= 5.1.0)
+## Admin settings (synaplan >= 6.1.0)
 
 Settings that live in the database — branding, sharing and audit, tool
 policies, the MCP client, digest tuning, compute limits — are `settings`,
@@ -194,10 +195,34 @@ stays the application's own switch (seeded on; `false` in `settings` is the
 kill switch). A sovereign install also pins `MULTITASK.MCP_FETCH_ENABLED` off
 until `technical.synaplan.featurePins` turns it back on.
 
-Do not repeat a key that `features.*` or `featurePins` already pins. Synaplan
-5.0.6 ignores `CONFIG_*`, so a complete semver image tag below 5.1.0 fails the
-render when either map is set. `5.0.6-alpine` fails. `5.1.0-rc.1` is accepted.
-A tag that is not a complete semver skips that check.
+Do not repeat a key that `features.*`, `featurePins` or `signup.*` already
+pins. Synaplan 6.0.0 and older ignore `CONFIG_*`, so a complete semver image
+tag below 6.1.0 fails the render when either map is set. The chart's default
+image is 5.10.2: set `image.tag` to 6.1.0 or newer to use `settings`.
+`6.0.0-alpine` fails. `6.1.0-rc.1` is accepted. A tag that is not a complete
+semver skips that check. A group that joined later fails below its own
+release: `BILLING` and `SYSTEM_FLAGS` below 6.3.0, `PROJECTS` below 6.4.0,
+`MESSAGES_GATEWAY` below 6.5.0.
+
+Coding clients (Claude Code and others, Synaplan 6.5.0 or newer) are set up
+the same way. The gateway is off until it is switched on:
+
+```yaml
+featurePins:
+  MESSAGES_GATEWAY.ENABLED: true
+settings:
+  "MESSAGES_GATEWAY.UPSTREAM_URL": "https://api.anthropic.com"
+  "MESSAGES_GATEWAY.WEB_SEARCH_MODE": "off"
+```
+
+## Environment variables
+
+[docs/environment-variables.md](docs/environment-variables.md) lists every
+environment variable of a Synaplan installation, with what it does, its
+default, and the value of the `synaplan` chart that sets it: a named value,
+`features` or `featurePins`, `settings` or `settingSecrets`, or `env`.
+The list is generated from the application's own sources
+(`scripts/environment-reference.py`); see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Helmfile
 

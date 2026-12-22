@@ -152,6 +152,22 @@ helm install synaplan oci://ghcr.io/metadist/synaplan-charts/synaplan --version 
 - Run `make docs` after changing values
 - Update `README.md.gotmpl` for chart-specific docs
 - Include usage examples
+- `docs/environment-variables.md` is generated; do not edit it by hand. Run
+  the script against a checkout of `metadist/synaplan` when the application
+  gained or changed a variable, or the chart gained a value that sets one:
+
+  ```bash
+  python3 scripts/environment-reference.py --app ../synaplan
+  ```
+
+  The script reads the application's `backend/.env.example`, its settings
+  page schema, the tables in its `docs/`, and the names its code reads.
+  `scripts/environment-reference.toml` holds what those cannot know: the chart
+  value that sets a variable, and a comment where the application has none.
+  The run fails when a variable is left without a comment, when the chart sets
+  a variable the list does not place, and when the chart's settings groups
+  differ from the application's. `--check` fails when the file is out of date.
+  It needs Python 3.11 or newer and nothing else.
 
 ### Testing
 

@@ -123,7 +123,13 @@ duplicate.
 Any other flag the application pins from the environment goes into
 `featurePins`, keyed by its BCONFIG name (`COMPUTE.EGRESS_ENABLED`,
 `MULTITASK.MCP_FETCH_ENABLED`, `MODULES.GATE_TIKA`, …); the chart derives the
-`FEATURE_*` variable the same way the application does.
+`FEATURE_*` variable the same way the application does. Two groups are read
+from a later release, and a key of theirs fails the render below it: `FILES`
+from 6.4.0 and `MESSAGES_GATEWAY` from 6.5.0.
+
+Every variable of the application, with what it does and the value that sets
+it, is in
+[docs/environment-variables.md](https://github.com/metadist/synaplan-charts/blob/main/docs/environment-variables.md).
 
 Each setting has one home. A neighbour is its URL. A product flag is a
 `features` pin or a `featurePins` entry. An admin setting that lives in the
@@ -303,7 +309,7 @@ kubectl create secret generic synaplan-oidc-partners \
 - A changed `OIDC_PARTNER_ISSUERS` rolls the pods. A changed Secret does
   not: run `kubectl rollout restart` on the deployments.
 
-### Admin settings (synaplan >= 5.1.0)
+### Admin settings (synaplan >= 6.1.0)
 
 Settings the admin UI stores in the database — branding, sharing and audit
 options, tool policies, the MCP client, digest tuning, compute limits — are
@@ -342,14 +348,55 @@ that chat path runs. The two OpenCloud journeys — the file plugin and this
 paired MCP server — are in
 [OpenCloud and MCP](https://docs.synaplan.com/index.php/opencloud-mcp).
 
-A boolean that `features.*` or `featurePins` already pins must not be repeated
-under `settings`. The feature pin wins, and the render fails on the duplicate.
+A boolean that `features.*`, `featurePins` or `signup.*` already pins must not
+be repeated under `settings`. That pin wins, and the render fails on the
+duplicate. A switch that has a variable of its own is refused too, and the
+failure names where it is set: `PROJECTS.ENABLED` and `PROJECTS.BOARD_ENABLED`
+are `PROJECTS_ENABLED` and `PROJECTS_BOARD_ENABLED` under `env`, and the on/off
+switches of `MESSAGES_GATEWAY` are `featurePins`.
 
-Synaplan 5.0.6 does not read `CONFIG_*`. The render fails when `image.tag`
-(or the chart `appVersion`, when the tag is empty) is a complete semver below
-5.1.0 and either map is non-empty. An older prerelease such as `5.0.6-alpine`
-fails too. A prerelease of 5.1.0 or newer (`5.1.0-rc.1`) is accepted. A tag
-that is not a complete semver skips that check.
+The groups the chart accepts are the groups the application reads from
+`CONFIG_*`. A key of any other group fails the render.
+[docs/environment-variables.md](https://github.com/metadist/synaplan-charts/blob/main/docs/environment-variables.md)
+lists the settings of each group with their defaults.
+
+Synaplan 6.0.0 and older do not read `CONFIG_*`. The render fails when
+`image.tag` (or the chart `appVersion`, when the tag is empty) is a complete
+semver below 6.1.0 and either map is non-empty. The chart's default image is
+5.10.2, so an install that uses `settings` sets `image.tag` to 6.1.0 or newer.
+An older prerelease such as `6.0.0-alpine` fails too. A prerelease of 6.1.0 or
+newer (`6.1.0-rc.1`) is accepted. A tag that is not a complete semver skips
+that check. A group that joined later fails the render below its own release:
+`BILLING` and `SYSTEM_FLAGS` below 6.3.0, `PROJECTS` below 6.4.0,
+`MESSAGES_GATEWAY` below 6.5.0.
+
+### Coding clients (synaplan >= 6.5.0)
+
+Claude Code and other coding clients connect to the application's
+Anthropic-compatible endpoint, `POST /v1/messages`. The gateway is off until an
+administrator switches it on, and an install can do that from values: the
+on/off switches are `featurePins`, every other setting is `settings`.
+
+```yaml
+image:
+  tag: "6.5.0"
+featurePins:
+  MESSAGES_GATEWAY.ENABLED: true
+  MESSAGES_GATEWAY.ALLOW_OPERATOR_KEY: false
+settings:
+  "MESSAGES_GATEWAY.UPSTREAM_URL": "https://api.anthropic.com"
+  "MESSAGES_GATEWAY.WEB_SEARCH_MODE": "off"
+  "MESSAGES_GATEWAY.MODEL_ALIASES":
+    claude-sonnet: gpt-oss-120b
+```
+
+The seven switches and eleven settings are in
+[docs/environment-variables.md](https://github.com/metadist/synaplan-charts/blob/main/docs/environment-variables.md);
+what each one does for a client is in the application's
+[docs/ANTHROPIC_COMPATIBLE_API.md](https://github.com/metadist/synaplan/blob/main/docs/ANTHROPIC_COMPATIBLE_API.md).
+A value the application cannot use (aliases that are not a JSON object, an
+upstream address that is not an absolute `http` or `https` URL) is ignored
+with a warning in its log, and the stored value applies.
 
 ### Seats and billing (synaplan >= 6.3.0)
 
