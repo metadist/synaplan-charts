@@ -42,7 +42,46 @@ deploy_environment() {
   fi
 
   kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
-  opendesk_helmfile sync --concurrency 6
+  prefetch_images
+  # openDesk's default wait is 300s. A pull from registry.opencode.de that is
+  # still running at that mark is not a failed release; 1200s is the backstop
+  # for an image the render did not name.
+  opendesk_helmfile sync --concurrency 6 --timeout 1200
+}
+
+# Pull every image the render names into the k3s node before Helm starts
+# waiting. The registry often takes longer than Helm's wait and longer than
+# a Deployment's progress deadline, and several releases pulling at once
+# makes each of them slower. Four at a time, straight into containerd, so
+# the wait that follows is for the process to start.
+prefetch_images() {
+  local rendered node
+  local -a images
+  rendered=$(mktemp)
+  node="k3d-${CLUSTER}-server-0"
+  opendesk_helmfile template >"$rendered"
+  mapfile -t images < <(grep -oE 'image:[[:space:]]*"?[^"[:space:]]+' "$rendered" \
+    | sed -E 's/^image:[[:space:]]*"?//' \
+    | grep -E '^[^[:space:]]+/[^[:space:]]+(:|@)' \
+    | grep -v '{{' \
+    | while read -r image; do
+        host=${image%%/*}
+        # containerd takes the first segment as the registry when it has no
+        # dot. Docker Hub names (apache/tika, curlimages/curl) need docker.io.
+        case $host in
+          *.*|localhost|*:* ) printf '%s\n' "$image" ;;
+          *) printf 'docker.io/%s\n' "$image" ;;
+        esac
+      done \
+    | sort -u)
+  rm -f "$rendered"
+  if [ "${#images[@]}" -eq 0 ]; then
+    echo "openDesk render named no images" >&2
+    exit 1
+  fi
+  echo "pulling ${#images[@]} images into ${node}"
+  printf '%s\n' "${images[@]}" \
+    | xargs -P 4 -n 1 docker exec "$node" ctr -n k8s.io images pull
 }
 
 udm() {
