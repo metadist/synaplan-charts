@@ -260,6 +260,50 @@ Every other environment variable the application reads can be set through
 `env` (use `valueFrom.secretKeyRef` for secrets). The names this chart owns
 are refused there.
 
+#### Sign-in partners (more OIDC providers)
+
+A Synaplan image with sign-in partners signs people in through more OpenID
+Connect providers beside `oidc.*`: a JSON list in `OIDC_PARTNER_ISSUERS`,
+and each partner's client secret in `OIDC_PARTNER_<SLUG>_CLIENT_SECRET` (the
+slug in capitals, `-` as `_`). The application's `docs/OIDC_PARTNERS.md`
+names the fields. The chart has no values of its own for partners yet; both
+variables go through `env` and reach the web pods, the worker, the scheduler
+and the pump:
+
+```yaml
+env:
+  # Setting env replaces the chart's default list, so repeat its entries.
+  - name: APP_ENV
+    value: "prod"
+  - name: APP_DEBUG
+    value: "false"
+  - name: OIDC_PARTNER_ISSUERS
+    value: '[{"slug":"north-school","name":"North School","issuer":"https://id.north-school.example/","clientId":"synaplan","listed":true}]'
+  - name: OIDC_PARTNER_NORTH_SCHOOL_CLIENT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: synaplan-oidc-partners
+        key: north-school-client-secret
+```
+
+```bash
+kubectl create secret generic synaplan-oidc-partners \
+  --from-literal=north-school-client-secret=<client secret>
+```
+
+- Partners do not need `oidc.enabled`. An install with password and social
+  sign-in only takes them as well, and `oidc.*` renders the same with or
+  without them.
+- Create the Secret before the rollout. A reference to a missing Secret or
+  key keeps every pod from starting. With `optional: true` on the reference
+  the pods start, and the application refuses that one partner until the
+  secret is there.
+- `env` is a list, and Helm replaces a list instead of merging it. A values
+  file that sets `env` must hold every entry the release needs.
+- Put the JSON in a values file. `--set` splits it at the commas.
+- A changed `OIDC_PARTNER_ISSUERS` rolls the pods. A changed Secret does
+  not: run `kubectl rollout restart` on the deployments.
+
 ### Admin settings (synaplan >= 5.1.0)
 
 Settings the admin UI stores in the database — branding, sharing and audit
