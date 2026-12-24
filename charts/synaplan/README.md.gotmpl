@@ -32,6 +32,28 @@ helm install synaplan oci://ghcr.io/metadist/synaplan-charts/synaplan --version 
 helm install synaplan ./charts/synaplan
 ```
 
+### Which Synaplan it runs
+
+The chart runs Synaplan {{ template "chart.appVersion" . }}, its `appVersion`,
+unless `image.tag` names another release.
+
+### Upgrading
+
+A new chart version can bring a new Synaplan release. The web pod applies the
+pending database migrations when it starts; the worker, the scheduler and the
+pump wait for it. Accounts, chats, files and settings are kept. Synaplan moves
+from any release since 2.6.4 to any later one in one step
+([upgrade path](https://github.com/metadist/synaplan/blob/main/docs/UPGRADE_PATH.md)).
+
+- Chart 0.14.0 moves the default from Synaplan 5.10.2 to 6.4.1. A release
+  that sets no `image.tag` takes that step with its next `helm upgrade`.
+- Upgrades go forward only. Back up the database first. Going back means
+  restoring that backup and setting the old `image.tag`.
+- Set `image.tag` to stay on a release.
+- With more than one web replica and a jump over several releases, scale the
+  web, worker and pump Deployments to 0 before the upgrade, so no pod of the
+  old release meets the migrated database.
+
 ## Configuration
 
 ### AI Backend Configuration
@@ -341,8 +363,8 @@ The seeded value is on. Pairing OpenCloud so chat can look into a person's
 files is not a `settings` key: the Helmfile sets
 `technical.synaplan.oidcCloud`, which becomes
 `PLATFORM_LINKS_OIDC_CLOUD_*` in `env`. That connection is Synaplan 6.1.0
-or newer; the chart default is 5.10.2, so the Helmfile refuses `mcpUrl`
-until `images.synaplan.tag` is new enough. A sovereign install also pins
+or newer, so the Helmfile refuses `mcpUrl` while `images.synaplan.tag` pins
+an older release. A sovereign install also pins
 `MULTITASK.MCP_FETCH_ENABLED` off; put it back with `featurePins` before
 that chat path runs. The two OpenCloud journeys — the file plugin and this
 paired MCP server — are in
@@ -362,8 +384,8 @@ lists the settings of each group with their defaults.
 
 Synaplan 6.0.0 and older do not read `CONFIG_*`. The render fails when
 `image.tag` (or the chart `appVersion`, when the tag is empty) is a complete
-semver below 6.1.0 and either map is non-empty. The chart's default image is
-5.10.2, so an install that uses `settings` sets `image.tag` to 6.1.0 or newer.
+semver below 6.1.0 and either map is non-empty. The chart's own release reads
+them, so only an install that pins an older `image.tag` meets this check.
 An older prerelease such as `6.0.0-alpine` fails too. A prerelease of 6.1.0 or
 newer (`6.1.0-rc.1`) is accepted. A tag that is not a complete semver skips
 that check. A group that joined later fails the render below its own release:
@@ -434,9 +456,8 @@ that reads the cost budget gate from the stored switch. An older release
 decides the gate from `COST_BUDGET_GATE_ENABLED` under `env` and ignores the
 `settings` key. The render fails when `image.tag` (or the chart
 `appVersion`, when the tag is empty) is a complete semver below it, by the
-same rule as for `settings` above. Set `image.tag` while the chart
-`appVersion` is older. The chart checks the group, not each key, and it does
-not check `env`: the application ignores a name its release does not know.
+same rule as for `settings` above. The chart checks the group, not each key,
+and it does not check `env`: the application ignores a name its release does not know.
 The table "Seats and billing" in
 [docs/CONFIGURATION.md](https://github.com/metadist/synaplan/blob/main/docs/CONFIGURATION.md)
 lists the names a release reads. Run a release that lists every name you set.
