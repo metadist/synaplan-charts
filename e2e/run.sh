@@ -110,9 +110,31 @@ wait_for_workloads() {
   done
 }
 
+# The application's migrations built the database of this new install. One
+# that is only recorded did not run, and a table that only it creates is
+# missing.
+check_migrations() {
+  local pod skipped=
+  # Any web pod answers for the database, also one a rollout is still
+  # stopping. The web container is the only one named synaplan.
+  for pod in $(kubectl -n "$NAMESPACE" get pods --field-selector=status.phase=Running \
+    -o 'jsonpath={.items[?(@.spec.containers[0].name=="synaplan")].metadata.name}'); do
+    skipped=$(kubectl -n "$NAMESPACE" exec "$pod" -c synaplan -- sh -c \
+      'cd /var/www/backend && php bin/console dbal:run-sql "SELECT COUNT(*) FROM doctrine_migration_versions WHERE executed_at IS NULL"' \
+      2>/dev/null | grep -oE '[0-9]+' | tail -1) || true
+    [ -z "$skipped" ] || break
+  done
+  if [ "$skipped" != 0 ]; then
+    echo "migrations recorded without having run: ${skipped:-no web pod answered}" >&2
+    return 1
+  fi
+  echo "every migration of the application ran"
+}
+
 deploy() {
   deploy_environment "$@"
   wait_for_workloads
+  check_migrations
 }
 
 secret() {

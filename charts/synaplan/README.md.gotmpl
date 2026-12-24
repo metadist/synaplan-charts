@@ -556,6 +556,28 @@ env:
     value: "0"
 ```
 
+### Database schema
+
+The web pod builds and upgrades the database with the application's own
+migrations, in its startup script, before the web server starts. The worker,
+scheduler and pump pods wait for it. Nothing else changes the schema.
+
+Earlier chart releases built the schema with `doctrine:schema:update`
+instead. The application then recorded every migration as applied without
+running one. Two tables that only a migration creates were never there:
+`BSEARCHINDEX`, the search index, and `BMESSAGE_TASKS`, the stored plans of
+answers with several steps. The worker log of such an install shows
+`Table 'BSEARCHINDEX' doesn't exist` for every message it tries to index.
+
+The first start with this release repairs that. Where one of the two tables
+is missing, the startup script runs the migrations that create it and logs
+one line per table. It needs no step from you. It changes nothing in a
+database that has both tables. Take a database backup before the upgrade,
+as before any upgrade.
+
+An image older than Synaplan 2.7.0 has no migrations. For it the chart keeps
+`doctrine:schema:update`.
+
 ### Capacity and probes (synaplan >= 5.6.0)
 
 Each Synaplan pod runs a small watchdog next to PHP. It listens on port 8098

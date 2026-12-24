@@ -35,15 +35,59 @@ data:
   51-init-models.sh: |
     #!/bin/bash
     set -e
-    # Sync AI models using built-in catalog commands
-    # Runs after database is ready (50-wait-database.sh)
+    # Build the database schema, then sync AI models using built-in catalog
+    # commands. Runs after database is ready (50-wait-database.sh)
 
     cd /var/www/backend
 
-    # Ensure database schema is ready
-    # FIXME: this is a hack until we properly handle migrations and DATABASE_*_URLs
-    echo "🔄 Running database schema update..."
-    php bin/console doctrine:schema:update --force
+    # The application's own migrations build the schema, before the commands
+    # below need it. The image's bootstrap decides what an empty and what an
+    # existing database gets. The entrypoint runs it again after these
+    # scripts and finds nothing left to do.
+    migrations_lib=/usr/local/bin/lib/migrations-bootstrap.sh
+    if [ -f "$migrations_lib" ]; then
+      # Earlier chart releases built the schema with doctrine:schema:update.
+      # The application then recorded every migration as applied without
+      # running one, so a table that only a migration creates is missing on
+      # such a database. Where one is missing, forget its migrations: the
+      # run below then creates the table.
+      # Prints the count, or nothing when the query fails.
+      count_sql() {
+        local out
+        out=$(php bin/console dbal:run-sql "$1" 2>/dev/null) || return 0
+        printf '%s\n' "$out" | grep -oE '[0-9]+' | tail -1
+      }
+      run_skipped_migrations() {
+        local table="$1" versions="" version skipped
+        shift
+        for version in "$@"; do
+          versions="${versions:+$versions OR }version LIKE '%Version${version}'"
+        done
+        local where="executed_at IS NULL AND (${versions}) AND NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = '${table}')"
+        # Empty when the migration table does not exist yet: a new database.
+        # The migration run below then builds everything.
+        skipped=$(count_sql "SELECT COUNT(*) FROM doctrine_migration_versions WHERE ${where}")
+        if [ "${skipped:-0}" -gt 0 ]; then
+          echo "🔧 Table ${table} is missing: ${skipped} migration(s) were recorded without running, running them now"
+          php bin/console dbal:run-sql "DELETE FROM doctrine_migration_versions WHERE ${where}" > /dev/null
+        fi
+      }
+      run_skipped_migrations BMESSAGE_TASKS 20260607010000 20260626120000
+      run_skipped_migrations BSEARCHINDEX 20260930100000
+
+      echo "🔄 Running database migrations..."
+      . "$migrations_lib"
+      if declare -F run_migrations_with_retry > /dev/null; then
+        run_migrations_with_retry "" "main"
+      else
+        bootstrap_migrations_metadata "" "main"
+        php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+      fi
+    else
+      # An image older than Synaplan 2.7.0 has no migration bootstrap.
+      echo "🔄 Running database schema update..."
+      php bin/console doctrine:schema:update --force
+    fi
     echo "✅ Database schema ready!"
 
     {{- if .Values.prompts.seed }}
