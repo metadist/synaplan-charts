@@ -40,11 +40,23 @@
       customType: 'regex',
       description: 'Update appVersion in Chart.yaml from renovate comment hint',
       managerFilePatterns: [
-        '//charts/.+/Chart\\.yaml$/',
+        '/^charts/.+/Chart\\.yaml$/',
       ],
       matchStrings: [
         '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nappVersion:\\s*"(?<currentValue>[^"]+)"',
       ],
+    },
+    {
+      customType: 'regex',
+      description: 'Synaplan release named in the chart table of the README, kept level with the appVersion above',
+      managerFilePatterns: [
+        '/^README\\.md$/',
+      ],
+      matchStrings: [
+        '\\| \\[synaplan\\]\\(charts/synaplan/\\) \\| [^|]+ \\| Synaplan (?<currentValue>\\d+\\.\\d+\\.\\d+) ',
+      ],
+      datasourceTemplate: 'docker',
+      depNameTemplate: 'ghcr.io/metadist/synaplan',
     },
     {
       customType: 'regex',
@@ -94,12 +106,14 @@
     },
     {
       customType: 'regex',
-      description: 'openDesk release the e2e suite deploys (e2e/environments/*/env.sh)',
+      description: 'openDesk release the e2e suite deploys (e2e/environments/*/env.sh), and the README sentence that names it',
       managerFilePatterns: [
         '/^e2e/environments/.+/env\\.sh$/',
+        '/^README\\.md$/',
       ],
       matchStrings: [
         'OPENDESK_REF=\\$\\{E2E_OPENDESK_REF:-(?<currentValue>v[^}]+)\\}',
+        'against openDesk \\*\\*(?<currentValue>v\\d+\\.\\d+\\.\\d+)\\*\\*',
       ],
       datasourceTemplate: 'gitlab-tags',
       depNameTemplate: 'bmi/opendesk/deployment/opendesk',
