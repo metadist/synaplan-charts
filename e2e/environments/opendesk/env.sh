@@ -84,27 +84,47 @@ prefetch_images() {
     | xargs -P 4 -n 1 docker exec "$node" ctr -n k8s.io images pull
 }
 
+# The UDM REST API answers inside the cluster only, so curl runs in a pod.
+# Prints the response body and, on a last line of its own, the HTTP status
+# (000: no answer). Both are read from the log of the finished pod. An
+# attached run (kubectl run -i) loses what the container wrote before the
+# attach was up: on main on 2026-12-22 (actions/runs/51159207794) the status
+# came back empty and the run stopped with every workload up.
 udm() {
-  kubectl -n "$NAMESPACE" run "e2e-udm-$RANDOM" --rm -i --restart=Never --quiet \
+  local pod=e2e-udm-$RANDOM
+  kubectl -n "$NAMESPACE" run "$pod" --restart=Never \
     --image=curlimages/curl:8.10.1 --env="ADMIN_PASSWORD=$(secret ums-nubus-credentials administrator_password)" \
-    --command -- sh -c "curl -s -o /dev/null -w '%{http_code}' -u \"Administrator:\$ADMIN_PASSWORD\" \
+    --command -- sh -c "curl -s -w '\n%{http_code}' -u \"Administrator:\$ADMIN_PASSWORD\" \
       -H 'Content-Type: application/json' -H 'Accept: application/json' \
-      -X $1 'http://ums-udm-rest-api:9979/univention/udm/users/user/$2' -d '$3'" | tail -c 3
+      -X $1 'http://ums-udm-rest-api:9979/univention/udm/users/user/$2' -d '$3' || true" >/dev/null
+  if ! kubectl -n "$NAMESPACE" wait --for=jsonpath='{.status.phase}'=Succeeded "pod/$pod" --timeout=3m >/dev/null; then
+    kubectl -n "$NAMESPACE" describe pod "$pod" >&2
+    return 1
+  fi
+  kubectl -n "$NAMESPACE" logs "$pod" || return 1
+  kubectl -n "$NAMESPACE" delete pod "$pod" --wait=false >/dev/null
+}
+
+# $1: what was tried, $2: what udm printed.
+udm_failed() {
+  echo "$1 failed: HTTP ${2##*$'\n'}" >&2
+  echo "${2%$'\n'*}" >&2
+  exit 1
 }
 
 # A plain openDesk user who may use Jitsi: openDesk grants it per user
 # (opendeskVideoconferenceEnabled puts them into managed-by-attribute-Videoconference).
 create_user() {
-  local status
-  status=$(udm POST "" "{\"position\": \"cn=users,dc=swp-ldap,dc=internal\", \"properties\": {\"username\": \"$1\",
+  local response
+  response=$(udm POST "" "{\"position\": \"cn=users,dc=swp-ldap,dc=internal\", \"properties\": {\"username\": \"$1\",
     \"firstname\": \"E2E\", \"lastname\": \"$2\", \"password\": \"$E2E_USER_PASSWORD\",
     \"mailPrimaryAddress\": \"$1@$WILDCARD_DOMAIN\", \"opendeskVideoconferenceEnabled\": true}}")
-  case $status in
+  case ${response##*$'\n'} in
     201) ;;
-    422) status=$(udm PATCH "uid%3D$1%2Ccn%3Dusers%2Cdc%3Dswp-ldap%2Cdc%3Dinternal" \
+    422) response=$(udm PATCH "uid%3D$1%2Ccn%3Dusers%2Cdc%3Dswp-ldap%2Cdc%3Dinternal" \
            "{\"properties\": {\"opendeskVideoconferenceEnabled\": true}}")
-         [ "$status" = 204 ] || { echo "updating $1 failed: HTTP $status" >&2; exit 1; } ;;
-    *) echo "creating $1 failed: HTTP $status" >&2; exit 1 ;;
+         [ "${response##*$'\n'}" = 204 ] || udm_failed "updating $1" "$response" ;;
+    *) udm_failed "creating $1" "$response" ;;
   esac
 }
 
