@@ -51,9 +51,12 @@ from any release since 2.6.4 to any later one in one step
 - Upgrades go forward only. Back up the database first. Going back means
   restoring that backup and setting the old `image.tag`.
 - Set `image.tag` to stay on a release.
-- With more than one web replica and a jump over several releases, scale the
-  web, worker and pump Deployments to 0 before the upgrade, so no pod of the
-  old release meets the migrated database.
+- For a jump over several releases, scale the web, worker, scheduler and pump
+  Deployments to 0 before the upgrade, so no pod of the old release meets the
+  migrated database. A rolling update runs old and new pods side by side, at
+  any replica count. `helm upgrade` sets the replica counts again. With
+  `autoscaling.enabled` the chart does not set the web replicas: scale the web
+  Deployment back to 1 yourself, and the autoscaler takes over from there.
 
 ## Configuration
 
