@@ -742,6 +742,7 @@ openDesk, is the [Helmfile](../../helmfile/).
 | apiKeys.higgsfieldSecret | string | `""` | Higgsfield secret, the second half of the Higgsfield credential. Sent as HIGGSFIELD_API_SECRET. |
 | apiKeys.huggingface | string | `""` | Hugging Face. Sent as HUGGINGFACE_API_KEY. |
 | apiKeys.llmtr | string | `""` | LLMTR. Sent as LLMTR_API_KEY. |
+| apiKeys.loopling | string | `""` | loopling (video). Sent as LOOPLING_API_KEY. |
 | apiKeys.meta | string | `""` | Meta Llama API. Sent as META_API_KEY. |
 | apiKeys.mistral | string | `""` | Mistral AI. Sent as MISTRAL_API_KEY. |
 | apiKeys.openai | string | `""` | OpenAI. Sent as OPENAI_API_KEY. |

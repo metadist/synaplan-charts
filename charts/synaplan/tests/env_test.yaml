@@ -12,6 +12,7 @@ tests:
     set:
       apiKeys:
         hetzner: hit_fake-test-token
+        loopling: fake-loopling-key
         tensorx: fake-tensorx-key
     asserts:
       - contains:
@@ -19,6 +20,12 @@ tests:
           content:
             name: HETZNER_API_KEY
             value: hit_fake-test-token
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: LOOPLING_API_KEY
+            value: fake-loopling-key
           count: 1
       - contains:
           path: spec.template.spec.containers[0].env
@@ -84,6 +91,16 @@ tests:
               secretKeyRef:
                 name: synaplan-api-keys
                 key: higgsfield-api-secret
+                optional: true
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: LOOPLING_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: synaplan-api-keys
+                key: loopling-api-key
                 optional: true
           count: 1
       - contains:
