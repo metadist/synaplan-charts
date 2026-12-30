@@ -1,0 +1,46 @@
+suite: init scripts
+templates:
+  - init-scripts-configmap.yaml
+  - init-scripts-aux-configmap.yaml
+set:
+  appSecret: test
+  database:
+    password: test
+tests:
+  - it: builds the schema with the application's migrations
+    template: init-scripts-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["51-init-models.sh"]
+          pattern: '\. "\$migrations_lib"\n\s+if declare -F run_migrations_with_retry > /dev/null; then\n\s+run_migrations_with_retry "" "main"'
+      - matchRegex:
+          path: data["51-init-models.sh"]
+          pattern: 'bootstrap_migrations_metadata "" "main"\n\s+php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration'
+
+  - it: keeps the schema update only for an image without migrations
+    template: init-scripts-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["51-init-models.sh"]
+          pattern: 'else\n\s+# An image older than Synaplan 2\.7\.0 has no migration bootstrap\.\n\s+echo "[^"]+"\n\s+php bin/console doctrine:schema:update --force\n\s*fi'
+
+  - it: runs the migrations an earlier chart release skipped, before the others
+    template: init-scripts-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["51-init-models.sh"]
+          pattern: 'run_skipped_migrations BMESSAGE_TASKS 20260607010000 20260626120000\n\s+run_skipped_migrations BSEARCHINDEX 20260930100000\n\n\s+echo "[^"]+"\n\s+\. "\$migrations_lib"'
+      - matchRegex:
+          path: data["51-init-models.sh"]
+          pattern: 'executed_at IS NULL AND \(\$\{versions\}\) AND NOT EXISTS \(SELECT 1 FROM information_schema\.tables WHERE table_schema = DATABASE\(\) AND table_name = ''\$\{table\}''\)'
+
+  - it: leaves the schema to the web pod
+    template: init-scripts-aux-configmap.yaml
+    set:
+      worker:
+        enabled: true
+    asserts:
+      - notExists:
+          path: data["51-init-models.sh"]
+      - notExists:
+          path: data["50-wait-database.sh"]
