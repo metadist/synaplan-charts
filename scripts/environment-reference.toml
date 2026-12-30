@@ -73,6 +73,7 @@ HETZNER_API_KEY = "`apiKeysSecretRef` (key `hetzner-api-key`), or `apiKeys.hetzn
 THEHIVE_API_KEY = "`apiKeysSecretRef` (key `thehive-api-key`), or `apiKeys.thehive`"
 HIGGSFIELD_API_KEY = "`apiKeysSecretRef` (key `higgsfield-api-key`), or `apiKeys.higgsfield`"
 HIGGSFIELD_API_SECRET = "`apiKeysSecretRef` (key `higgsfield-api-secret`), or `apiKeys.higgsfieldSecret`"
+LOOPLING_API_KEY = "`apiKeysSecretRef` (key `loopling-api-key`), or `apiKeys.loopling`"
 ELEVENLABS_API_KEY = "`apiKeysSecretRef` (key `elevenlabs-api-key`), or `apiKeys.elevenlabs`"
 CLOUDFLARE_ACCOUNT_ID = "`apiKeysSecretRef` (key `cloudflare-account-id`), or `apiKeys.cloudflareAccountId`"
 CLOUDFLARE_API_TOKEN = "`apiKeysSecretRef` (key `cloudflare-api-token`), or `apiKeys.cloudflareApiToken`"

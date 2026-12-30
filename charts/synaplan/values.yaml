@@ -60,6 +60,8 @@ apiKeys:
   higgsfield: ""
   # -- Higgsfield secret, the second half of the Higgsfield credential. Sent as HIGGSFIELD_API_SECRET.
   higgsfieldSecret: ""
+  # -- loopling (video). Sent as LOOPLING_API_KEY.
+  loopling: ""
   # -- ElevenLabs (text to speech). Sent as ELEVENLABS_API_KEY.
   elevenlabs: ""
   # -- Cloudflare account id for Workers AI embeddings; needs cloudflareApiToken too. Sent as CLOUDFLARE_ACCOUNT_ID.
@@ -91,6 +93,7 @@ apiKeys:
 #   --from-literal=thehive-api-key=YOUR_KEY \
 #   --from-literal=higgsfield-api-key=YOUR_KEY \
 #   --from-literal=higgsfield-api-secret=YOUR_KEY \
+#   --from-literal=loopling-api-key=YOUR_KEY \
 #   --from-literal=elevenlabs-api-key=YOUR_KEY \
 #   --from-literal=cloudflare-account-id=YOUR_KEY \
 #   --from-literal=cloudflare-api-token=YOUR_KEY \
