@@ -427,8 +427,8 @@ Two more files go into openDesk's environment folder:
   image, and Jicofo streams audio to the transcriber. Prosody's and Jicofo's
   secrets are derived from `MASTER_PASSWORD` exactly as the `synaplan`
   release derives them, so Jitsi may be deployed before Synaplan. It reads
-  `MASTER_PASSWORD`, `DOMAIN`, `SYNAPLAN_TRANSCRIBER_IMAGE` (default
-  `ghcr.io/metadist/synaplan-transcriber:5.10.5`, the image Jitsi copies the
+  `MASTER_PASSWORD`, `DOMAIN`, `SYNAPLAN_TRANSCRIBER_IMAGE` (default: the
+  transcriber release named at the top of that file, the image Jitsi copies the
   Prosody module from; the transcriber Deployment uses
   `images.synaplanTranscriber`, and an empty tag there is the chart
   appVersion), `SYNAPLAN_HOST`, `KEYCLOAK_HOST`,
@@ -540,9 +540,9 @@ Pair it on the Synaplan release. The four values become
 MCP address is the in-cluster URL Synaplan calls. It may be plain HTTP on the
 cluster network. `localhost` is refused.
 
-The paired cloud is Synaplan **6.1.0** or newer. The chart default is
-5.10.2, which has no such connection, so a block with `mcpUrl` fails the
-render until `images.synaplan.tag` is `6.1.0` or newer (a tag that is not a
+The paired cloud is Synaplan **6.1.0** or newer. The chart's own release has
+it, so an empty `images.synaplan.tag` renders. A block with `mcpUrl` fails
+the render while that tag pins an older release (a tag that is not a
 complete semver, such as `latest`, is left to you).
 
 ```yaml

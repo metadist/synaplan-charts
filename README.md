@@ -11,7 +11,7 @@ The value reference for the application chart is
 
 | Chart | Version in this repo | What it runs |
 | ----- | -------------------- | ------------ |
-| [synaplan](charts/synaplan/) | 0.13.0 | Synaplan 5.10.2 (whisper.cpp transcription in the image), plus bundled Redis, a Messenger worker, a scheduler, optional Piper text-to-speech (image 2.1.1) and optional meeting notes for Jitsi |
+| [synaplan](charts/synaplan/) | 0.14.0 | Synaplan 6.4.1 (whisper.cpp transcription in the image), plus bundled Redis, a Messenger worker, a scheduler, optional Piper text-to-speech (image 2.1.1) and optional meeting notes for Jitsi |
 | [synaplan-nextcloud](charts/synaplan-nextcloud/) | 0.2.0 | Nextcloud app 2.0.0, installed into a Nextcloud in the same namespace ([app](https://github.com/metadist/synaplan-nextcloud)) |
 | [synaplan-opendesk](charts/synaplan-opendesk/) | 0.3.0 | Portal tile for Synaplan on openDesk |
 | [synaplan-opencloud](charts/synaplan-opencloud/) | 0.2.0 | OpenCloud plugin 1.2.0: the token-exchange service and the web extension ([image](https://github.com/metadist/synaplan-opencloud/releases/tag/v1.2.0)) |
@@ -81,7 +81,7 @@ An empty URL turns a neighbour off. There is no second `enabled` flag for these:
 | `tts.enabled` | `false` |
 | `speech.whisperServerUrl` | `""` (speech-to-text runs on the whisper.cpp binary in the pod) |
 
-Speech (`synaplan` >= 5.0.0). Synaplan 5.10.2 includes whisper.cpp
+Speech (`synaplan` >= 5.0.0). The Synaplan image includes whisper.cpp
 (`/usr/local/bin/whisper`, built into the image by synaplan-base-php). The
 Helmfile turns `speech.whisper` on and allow-lists the `whisper` provider
 when cloud providers are off. The separate whisper-server, for a GPU or a
@@ -189,17 +189,17 @@ the third as bookkeeping, so a `CONFIG_*` pin would not take effect.
 Chat that looks into a paired OpenCloud is `technical.synaplan.oidcCloud` in
 the [Helmfile](helmfile/README.md#opencloud-mcp). It sets
 `PLATFORM_LINKS_OIDC_CLOUD_*` on the Synaplan pods and needs Synaplan
-**6.1.0** or newer (`images.synaplan.tag`); the chart default is 5.10.2 and
-the render fails while `mcpUrl` points at that default. `MCP.CLIENT_ENABLED`
+**6.1.0** or newer. The chart's own release is new enough; the render fails
+while `images.synaplan.tag` pins an older one. `MCP.CLIENT_ENABLED`
 stays the application's own switch (seeded on; `false` in `settings` is the
 kill switch). A sovereign install also pins `MULTITASK.MCP_FETCH_ENABLED` off
 until `technical.synaplan.featurePins` turns it back on.
 
 Do not repeat a key that `features.*`, `featurePins` or `signup.*` already
 pins. Synaplan 6.0.0 and older ignore `CONFIG_*`, so a complete semver image
-tag below 6.1.0 fails the render when either map is set. The chart's default
-image is 5.10.2: set `image.tag` to 6.1.0 or newer to use `settings`.
-`6.0.0-alpine` fails. `6.1.0-rc.1` is accepted. A tag that is not a complete
+tag below 6.1.0 fails the render when either map is set. The chart's own
+release reads them, so the check only meets an `image.tag` that pins an older
+one. `6.0.0-alpine` fails. `6.1.0-rc.1` is accepted. A tag that is not a complete
 semver skips that check. A group that joined later fails below its own
 release: `BILLING` and `SYSTEM_FLAGS` below 6.3.0, `PROJECTS` below 6.4.0,
 `MESSAGES_GATEWAY` below 6.5.0.
@@ -238,9 +238,10 @@ in the cluster unless you allow cloud providers, and runs in three ways:
 
 ## Working with openDesk
 
-We test this deployment on Kubernetes against openDesk **v1.20.4** (the pin in
+We test this deployment on Kubernetes against openDesk **v1.21.4** (the pin in
 [`e2e/environments/opendesk/env.sh`](e2e/environments/opendesk/env.sh)). That
-edition keeps files in Nextcloud and meetings in Jitsi. Synaplan is **5.10.2**.
+edition keeps files in Nextcloud and meetings in Jitsi. Synaplan is the
+release in the table above, the chart's `appVersion`.
 
 - The **Synaplan Nextcloud plugin** (app 2.0.0) adds the AI actions on files:
   summaries, translations, and chat about a document. It watches a folder or a
@@ -253,11 +254,12 @@ edition keeps files in Nextcloud and meetings in Jitsi. Synaplan is **5.10.2**.
   chart does not deploy that server. See
   [OpenCloud and MCP](https://docs.synaplan.com/index.php/opencloud-mcp).
 - The **synascriber plugin** transcribes Jitsi meetings and writes the notes
-  into Synaplan. Jitsi's values file defaults the image it copies the Prosody
-  module from to transcriber **5.10.5**. The transcriber Deployment follows
-  `images.synaplanTranscriber`, and an empty tag there is still the chart
-  appVersion (**5.10.2**). Speech-to-text in the application itself is
-  whisper.cpp in the 5.10.2 image. A Jitsi (jitsi-helm) or an OpenTalk outside
+  into Synaplan. Jitsi copies the Prosody module from the transcriber image
+  that its values file names
+  ([`synascriber-jitsi.yaml.gotmpl`](helmfile/opendesk/synascriber-jitsi.yaml.gotmpl)).
+  The transcriber Deployment follows `images.synaplanTranscriber`, and an
+  empty tag there is the chart `appVersion`. Speech-to-text in the
+  application itself is whisper.cpp in the Synaplan image. A Jitsi (jitsi-helm) or an OpenTalk outside
   openDesk takes the [`synaplan-transcriber` chart](charts/synaplan-transcriber/)
   instead, installed next to it.
 

@@ -289,8 +289,8 @@ featurePins:
 {{- end }}
 {{- if $cloudMcpUrl }}
 {{- $imageTag := dig "images" "synaplan" "tag" "" .Values }}
-{{- if or (eq $imageTag "") (and (regexMatch `^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$` $imageTag) (not (semverCompare ">=6.1.0-0" $imageTag))) }}
-{{- fail "technical.synaplan.oidcCloud.mcpUrl needs images.synaplan.tag of Synaplan 6.1.0 or newer. The chart default is 5.10.2, which has no paired cloud." }}
+{{- if and (regexMatch `^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$` $imageTag) (not (semverCompare ">=6.1.0-0" $imageTag)) }}
+{{- fail (printf "technical.synaplan.oidcCloud.mcpUrl needs Synaplan 6.1.0 or newer, and images.synaplan.tag is %s, which has no paired cloud. Leave the tag empty for the chart's own release, or set 6.1.0 or newer." $imageTag) }}
 {{- end }}
 {{- end }}
 # Paired cloud (OpenCloud MCP). Replaces the chart's env list, so the two
