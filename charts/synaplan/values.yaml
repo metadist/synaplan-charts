@@ -318,6 +318,8 @@ features:
   desktopAgent: null
   # -- (bool) FEATURE_PLATFORM_LINKS_ENABLED (Nextcloud / ownCloud / OpenCloud account linking)
   platformLinks: null
+  # -- (bool) CLOUD_FILES_ENABLED (files of a linked cloud: which ones Synaplan can search, and the files and folders it watches; synaplan >= 5.6.2). null = the stored switch, which is off before 6.5.0 and on from 6.5.0 unless an administrator changed it.
+  cloudFiles: null
   # -- (bool) FEATURE_MULTITASK_URL_FETCH_ENABLED (watched pages, fetches public URLs)
   urlFetch: null
   # -- (bool) FEATURE_COMPUTE_ENABLED (installation kill switch for compute)
@@ -338,7 +340,7 @@ features:
 # Values must be true or false. A key that maps to the same variable as a
 # features.* entry fails the render. Two groups are read from a later
 # release, and a key of theirs fails the render below it: FILES from 6.4.0,
-# MESSAGES_GATEWAY (the gateway for coding clients) from 6.5.0.
+# MESSAGES_GATEWAY (the gateway for coding clients) from 6.4.2.
 # docs/environment-variables.md lists every switch. Examples:
 #   featurePins:
 #     COMPUTE.EGRESS_ENABLED: false
@@ -356,14 +358,16 @@ featurePins: {}
 # them as bookkeeping, so a pin would not take effect:
 #   M365.CLIENT_SECRET, DROPBOX.APP_SECRET, DIGEST.CURSOR
 # A key that features.*, featurePins or signup.* already pins is refused too.
-# So is a switch with a variable of its own: PROJECTS.ENABLED and
-# PROJECTS.BOARD_ENABLED (PROJECTS_ENABLED, PROJECTS_BOARD_ENABLED under env)
-# and the on/off switches of MESSAGES_GATEWAY (featurePins).
+# So is a switch with a variable of its own: the five on/off switches of
+# PROJECTS (PROJECTS_ENABLED, PROJECTS_BOARD_ENABLED and so on under env),
+# CLOUD_FILES.ENABLED (features.cloudFiles) and the on/off switches of
+# MESSAGES_GATEWAY (featurePins).
 # A semver image tag below 6.1.0 fails the render (6.0.0 and older ignore
 # CONFIG_*).
 # A group the application reads from a later release fails the render below
 # that release: BILLING and SYSTEM_FLAGS from 6.3.0 (see "Seats and billing"
-# in the README), PROJECTS from 6.4.0, MESSAGES_GATEWAY from 6.5.0.
+# in the README), PROJECTS from 6.4.0, MESSAGES_GATEWAY from 6.4.2,
+# CLOUD_FILES from 6.5.0.
 # docs/environment-variables.md lists every setting with its default.
 # The cost budget gate is set here as SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED,
 # not as COST_BUDGET_GATE_ENABLED under env. The application stores the

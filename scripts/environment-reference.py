@@ -250,7 +250,9 @@ def read_doc_tables(app: Path) -> dict[str, dict]:
                 keys = [m.group(1) for m in re.finditer(rf"`({NAME})(?:=[^`]*)?`", row[0]) if len(m.group(1)) > 2]
                 keys += [f"{m.group(1)}.{m.group(2)}" for m in re.finditer(rf"`({NAME})\s*(?:/|\.)\s*([A-Za-z0-9_.]+)`", row[0])]
                 for extra in row[1:3]:
-                    keys += [m.group(1) for m in re.finditer(r"`((?:CONFIG|FEATURE)_[A-Z0-9_]+)`", extra)]
+                    # A cell that holds the name and nothing else. A sentence that mentions a variable does not describe it.
+                    if re.fullmatch(r"(?:`[^`]+`[\s,/]*)+", extra):
+                        keys += [m.group(1) for m in re.finditer(r"`((?:CONFIG|FEATURE)_[A-Z0-9_]+)`", extra)]
                 text = row[text_at] if text_at is not None and text_at < len(row) else row[-1]
                 default = row[default_at] if default_at is not None and default_at < len(row) else None
                 for key in dict.fromkeys(keys):

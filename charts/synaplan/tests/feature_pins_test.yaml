@@ -14,7 +14,7 @@ tests:
   - it: renders a coding gateway switch as FEATURE_MESSAGES_GATEWAY_*
     template: deployment.yaml
     set:
-      image.tag: 6.5.0
+      image.tag: 6.4.2
       featurePins:
         MESSAGES_GATEWAY.ENABLED: true
         MESSAGES_GATEWAY.ALLOW_OPERATOR_KEY: false
@@ -40,7 +40,49 @@ tests:
         MESSAGES_GATEWAY.ENABLED: true
     asserts:
       - failedTemplate:
-          errorPattern: 'featurePins\.MESSAGES_GATEWAY\.ENABLED needs synaplan >= 6\.5\.0, the first release that reads FEATURE_MESSAGES_GATEWAY_ENABLED'
+          errorPattern: 'featurePins\.MESSAGES_GATEWAY\.ENABLED needs synaplan >= 6\.4\.2, the first release that reads FEATURE_MESSAGES_GATEWAY_ENABLED'
+
+  - it: renders the cloud files switch as CLOUD_FILES_ENABLED
+    template: deployment.yaml
+    set:
+      image.tag: 5.6.2
+      features:
+        cloudFiles: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CLOUD_FILES_ENABLED
+            value: "false"
+          count: 1
+
+  - it: refuses the cloud files switch on an image that does not read it
+    template: deployment.yaml
+    set:
+      image.tag: 5.6.1
+      features:
+        cloudFiles: false
+    asserts:
+      - failedTemplate:
+          errorPattern: 'features\.cloudFiles needs synaplan >= 5\.6\.2, the first release that reads CLOUD_FILES_ENABLED'
+
+  - it: leaves the cloud files switch to the application by default
+    template: deployment.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CLOUD_FILES_ENABLED
+          any: true
+
+  - it: sends the cloud files switch from featurePins to features
+    template: deployment.yaml
+    set:
+      featurePins:
+        CLOUD_FILES.ENABLED: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'featurePins\.CLOUD_FILES\.ENABLED would do nothing.* Set features\.cloudFiles'
 
   - it: refuses the mail-files switch on an image that does not read it
     template: deployment.yaml

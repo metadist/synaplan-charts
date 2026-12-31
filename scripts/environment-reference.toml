@@ -121,6 +121,9 @@ OIDC_REQUIRED_PERMISSIONS = "`oidc.accessPolicy.requiredPermissions`"
 OIDC_PERMISSIONS_CLAIM = "`oidc.accessPolicy.permissionsClaim`"
 OIDC_ALLOW_USER_PROVISIONING = "`oidc.accessPolicy.allowUserProvisioning`"
 
+[chart."Files of a linked cloud"]
+CLOUD_FILES_ENABLED = "`features.cloudFiles`"
+
 [chart."First administrator"]
 BOOTSTRAP_ADMIN_EMAIL = "`bootstrapAdmin.email`, or `bootstrapAdmin.secretRef` (key `email`)"
 BOOTSTRAP_ADMIN_PASSWORD = "`bootstrapAdmin.secretRef` (key `password`), or `bootstrapAdmin.password`"
@@ -142,8 +145,12 @@ SYNAPLAN_WORKER_TRANSPORTS = "`worker.transports` (the worker pods only)"
 # ---------------------------------------------------------------------------
 
 [named_switches]
-"PROJECTS.ENABLED" = "`PROJECTS_ENABLED` under `env`: `1`, `admins` or `0`"
-"PROJECTS.BOARD_ENABLED" = "`PROJECTS_BOARD_ENABLED` under `env`: `1`, `admins` or `0`"
+"CLOUD_FILES.ENABLED" = "`features.cloudFiles`"
+"PROJECTS.ENABLED" = "`PROJECTS_ENABLED` under `env`: `1`, `paid`, `admins` or `0`"
+"PROJECTS.BOARD_ENABLED" = "`PROJECTS_BOARD_ENABLED` under `env`: `1`, `paid`, `admins` or `0`"
+"PROJECTS.CALENDAR_FEED_ENABLED" = "`PROJECTS_CALENDAR_FEED_ENABLED` under `env`: `1`, `paid`, `admins` or `0`"
+"PROJECTS.EXPORT_ENABLED" = "`PROJECTS_EXPORT_ENABLED` under `env`: `1`, `paid`, `admins` or `0`"
+"PROJECTS.SHARING_ENABLED" = "`PROJECTS_SHARING_ENABLED` under `env`: `1`, `paid`, `admins` or `0`"
 "MESSAGES_GATEWAY.ENABLED" = "`featurePins.\"MESSAGES_GATEWAY.ENABLED\"`"
 "MESSAGES_GATEWAY.ALLOW_OPERATOR_KEY" = "`featurePins.\"MESSAGES_GATEWAY.ALLOW_OPERATOR_KEY\"`"
 "MESSAGES_GATEWAY.MCP_TOOLS_ENABLED" = "`featurePins.\"MESSAGES_GATEWAY.MCP_TOOLS_ENABLED\"`"
@@ -189,9 +196,10 @@ names = [
 
 [groups]
 BILLING = "Seats, top-ups and plan rules of an install that sells access. The chart README has two complete examples under \"Seats and billing\"."
+CLOUD_FILES = "Limits on the files and folders people watch in a linked cloud. The switch is `features.cloudFiles`."
 MESSAGES_GATEWAY = "The gateway for coding clients (Claude Code and others) on `POST /v1/messages`. Its seven on/off switches are in part 2. The chart README has an example under \"Coding clients\"."
 MODULES = "Module gates are on/off switches: use `FEATURE_MODULES_GATE_<ID>` from part 2."
-PROJECTS = "Limits of Projects. The two switches are `PROJECTS_ENABLED` and `PROJECTS_BOARD_ENABLED` under `env`."
+PROJECTS = "Limits of Projects. The five switches are variables of their own under `env`: `PROJECTS_ENABLED`, `PROJECTS_BOARD_ENABLED`, `PROJECTS_CALENDAR_FEED_ENABLED`, `PROJECTS_EXPORT_ENABLED` and `PROJECTS_SHARING_ENABLED`."
 QDRANT_SEARCH = "Thresholds of memory and knowledge search. The settings page stores a field without a group of its own in this group."
 SYSTEM_FLAGS = "The cost budget gate is set here and not as `COST_BUDGET_GATE_ENABLED` under `env`: the application stores the switch at its first start, and only this variable wins over the stored value."
 
@@ -242,11 +250,14 @@ VECTOR_STORAGE_PROVIDER = "Where document search keeps its vectors: `mariadb` (M
 C2PA_ALG = "Algorithm of the content credentials signer inside the pod: `es256`, `ps256`, `ps384`, `ps512` or `ed25519`. Use `es256` with an EC certificate. Unset or any other value: `ps256`."
 DEFAULT_USER_PLUGINS = "JSON list of plugins installed for every newly verified person, after the bundled `synaform` and `synamail`. A name the image does not hold is skipped. Unset: only the bundled plugins."
 SYNAPLAN_WORKER_TRANSPORTS = "Queues the worker reads, separated by spaces. Empty: the image's list (`async_ai_high async_extract async_index async_project_files async_project_files_bulk`). A list of your own must name `async_project_files async_project_files_bulk` on one worker, in that order, or project files are never read."
-PROJECTS_ENABLED = "Projects: `1` on for everyone, `admins` on for administrators only, `0` off (every project route answers 404). Empty follows the stored switch."
-PROJECTS_BOARD_ENABLED = "The project board (tasks, dates, decisions, costs, notes): `1` on for everyone who has Projects, `admins` on for administrators only, `0` off. Empty follows the stored switch, which is off. It never reaches further than `PROJECTS_ENABLED`."
+PROJECTS_ENABLED = "Projects: `1` on for everyone, `paid` on for accounts on a paid plan and administrators (Synaplan 6.4.2 or newer), `admins` on for administrators only, `0` off (every project route answers 404). Empty follows the stored switch."
+PROJECTS_BOARD_ENABLED = "The project board (tasks, dates, decisions, costs, notes): `1` on for everyone who has Projects, `paid` on for accounts on a paid plan and administrators (Synaplan 6.4.2 or newer), `admins` on for administrators only, `0` off. Empty follows the stored switch, which is off. It never reaches further than `PROJECTS_ENABLED`."
+PROJECTS_CALENDAR_FEED_ENABLED = "The dates of a project board as calendar files and as a calendar subscription: `1`, `paid`, `admins` or `0`, as for `PROJECTS_ENABLED`. Empty follows the stored switch, which is off. It never reaches further than the board. Synaplan 6.4.2 or newer."
+PROJECTS_EXPORT_ENABLED = "Taking a project along as one ZIP: `1`, `paid`, `admins` or `0`, as for `PROJECTS_ENABLED`. Empty follows the stored switch, which is off. Synaplan 6.4.2 or newer."
+PROJECTS_SHARING_ENABLED = "Several people write in one chat of a project: `1`, `paid`, `admins` or `0`, as for `PROJECTS_ENABLED`. The owner of the chat decides whether it applies; the people they let in need no plan of their own for it. Empty follows the stored switch, which is off. Synaplan 6.4.2 or newer."
 RESEARCH_ENABLED = "Long research runs: `1` pins them on, `0` pins them off. Off, no new run starts; an existing run can still be read, stopped and deleted. Empty follows the stored switch."
 LOOP_ENABLED = "Chat loop, in which a web chat turn runs as a run with tools: `1` on, `admins` on for administrators only, `0` the classic single call. Empty follows the stored switch. Set it on the web and the worker pods alike, which `env` does."
-CLOUD_FILES_ENABLED = "Searchable state for the files of a linked cloud: `1` on, `0` off. Empty follows the stored switch, which is off."
+CLOUD_FILES_ENABLED = "Files of a linked cloud: the marks that show which of them Synaplan can search, and the files and folders people watch. Unset, the stored switch decides; it is off before Synaplan 6.5.0 and on from 6.5.0."
 CLOUD_FILES_GLYPH_BIRD = "White label: web address of an image that replaces the built-in mark of a file the AI can search. Empty keeps the built-in mark."
 CLOUD_FILES_GLYPH_EYES = "White label: web address of an image that replaces the built-in mark of a watched file. Empty keeps the built-in mark."
 CLOUD_DELIVERY_TTL_SEC = "Seconds in which a linked cloud can claim a file copy Synaplan queued for it. A later claim is answered as expired. Unset: 300."
@@ -383,6 +394,7 @@ BOOT_STATUS_FILE = "File the web role writes its start steps to, for the first-r
 SEED_DEMO_DATA = "With `APP_ENV=dev` or `test`: `true` loads the demo accounts into an empty database. Production never loads them."
 FRANKENPHP_BUSY_PROFILE = "`1` gives a development stack the two worker pools of production, for load tests."
 PHP_OPCACHE_VALIDATE_TIMESTAMPS = "With `APP_ENV=test`: whether PHP checks its files for changes."
+TEST_CHAT_RUN_QUEUE_DSN = "With `APP_ENV=test`: the queue the steps of a chat run go to. Production never reads it."
 SYNAPLAN_SCHEDULER_MAX_CYCLES = "Rounds after which the scheduler stops; `0` runs until it is stopped. The image's own tests set it."
 FEATURE_HELP = "Not one of the switches of part 2. `true` is copied into the configuration the web app loads, and no page of the release above reads it."
 

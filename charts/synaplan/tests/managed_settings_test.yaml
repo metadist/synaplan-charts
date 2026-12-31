@@ -176,10 +176,61 @@ tests:
       - failedTemplate:
           errorPattern: "settings\\.PROJECTS\\.ENABLED is a switch with a variable of its own.* Set PROJECTS_ENABLED under env"
 
-  - it: renders the settings of the coding gateway as CONFIG_MESSAGES_GATEWAY_*
+  - it: sends the project export switch to its own variable
+    template: deployment.yaml
+    set:
+      image.tag: 6.4.2
+      settings:
+        PROJECTS.EXPORT_ENABLED: paid
+    asserts:
+      - failedTemplate:
+          errorPattern: "settings\\.PROJECTS\\.EXPORT_ENABLED is a switch with a variable of its own.* Set PROJECTS_EXPORT_ENABLED under env"
+
+  - it: renders the limits of watched cloud files as CONFIG_CLOUD_FILES_*
     template: deployment.yaml
     set:
       image.tag: 6.5.0
+      settings:
+        CLOUD_FILES.WATCHES_PER_PERSON: 50
+        CLOUD_FILES.WATCHES_PER_INSTANCE: 5000
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_CLOUD_FILES_WATCHES_PER_PERSON
+            value: "50"
+          count: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_CLOUD_FILES_WATCHES_PER_INSTANCE
+            value: "5000"
+          count: 1
+
+  - it: refuses a cloud files limit on an image that does not read it
+    template: deployment.yaml
+    set:
+      image.tag: 6.4.3
+      settings:
+        CLOUD_FILES.WATCHES_PER_PERSON: 50
+    asserts:
+      - failedTemplate:
+          errorPattern: "settings\\.CLOUD_FILES\\.WATCHES_PER_PERSON needs synaplan >= 6\\.5\\.0, the first release that reads CONFIG_CLOUD_FILES_\\*"
+
+  - it: sends the cloud files switch to features.cloudFiles
+    template: deployment.yaml
+    set:
+      image.tag: 6.5.0
+      settings:
+        CLOUD_FILES.ENABLED: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "settings\\.CLOUD_FILES\\.ENABLED is a switch with a variable of its own.* Set features\\.cloudFiles"
+
+  - it: renders the settings of the coding gateway as CONFIG_MESSAGES_GATEWAY_*
+    template: deployment.yaml
+    set:
+      image.tag: 6.4.2
       settings:
         MESSAGES_GATEWAY.UPSTREAM_URL: https://api.anthropic.com
         MESSAGES_GATEWAY.WEB_SEARCH_MODE: "off"
@@ -220,12 +271,12 @@ tests:
         MESSAGES_GATEWAY.WEB_SEARCH_MODE: "off"
     asserts:
       - failedTemplate:
-          errorPattern: "settings\\.MESSAGES_GATEWAY\\.WEB_SEARCH_MODE needs synaplan >= 6\\.5\\.0, the first release that reads CONFIG_MESSAGES_GATEWAY_\\*"
+          errorPattern: "settings\\.MESSAGES_GATEWAY\\.WEB_SEARCH_MODE needs synaplan >= 6\\.4\\.2, the first release that reads CONFIG_MESSAGES_GATEWAY_\\*"
 
   - it: sends a coding gateway switch to featurePins
     template: deployment.yaml
     set:
-      image.tag: 6.5.0
+      image.tag: 6.4.2
       settings:
         MESSAGES_GATEWAY.ENABLED: true
     asserts:

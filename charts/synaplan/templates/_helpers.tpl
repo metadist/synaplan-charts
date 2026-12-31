@@ -761,6 +761,7 @@ role deployments add SYNAPLAN_ROLE on top.
 {{/*
 Feature pins: Helm key -> environment variable. The FEATURE_* names are the
 ones the application derives from the BCONFIG key (FeatureFlagEnv::envVarFor).
+A switch with a variable of its own has that name (CLOUD_FILES_ENABLED).
 */}}
 {{- define "synaplan.featurePinMap" -}}
 groups: FEATURE_IAM_GROUPS_ENABLED
@@ -776,6 +777,7 @@ customHttpTools: FEATURE_TOOLS_CUSTOM_HTTP_ENABLED
 documentTools: FEATURE_DOCUMENT_TOOLS_ENABLED
 desktopAgent: FEATURE_DESKTOP_AGENT_ENABLED
 platformLinks: FEATURE_PLATFORM_LINKS_ENABLED
+cloudFiles: CLOUD_FILES_ENABLED
 urlFetch: FEATURE_MULTITASK_URL_FETCH_ENABLED
 compute: FEATURE_COMPUTE_ENABLED
 freeApi: FEATURE_FREEAPI_ENABLED
@@ -817,6 +819,9 @@ feature pins (null = not emitted). Shared by every role through synaplan.env.
 {{- if not (kindIs "bool" $value) }}
 {{- fail (printf "featurePins.%s must be true or false, got %v" $key $value) }}
 {{- end }}
+{{- if eq (upper $key) "CLOUD_FILES.ENABLED" }}
+{{- fail (printf "featurePins.%s would do nothing: the application reads this switch from CLOUD_FILES_ENABLED and not from FEATURE_*. Set features.cloudFiles." $key) }}
+{{- end }}
 {{- $envName := printf "FEATURE_%s" (regexReplaceAll "[^A-Za-z0-9]+" $key "_" | trimAll "_" | upper) }}
 {{- if has $envName $pinnedNames }}
 {{- fail (printf "featurePins.%s sets %s, which features.* or another featurePins key already sets" $key $envName) }}
@@ -825,7 +830,7 @@ feature pins (null = not emitted). Shared by every role through synaplan.env.
 {{- $_ := set $extraPins $envName $value }}
 {{- $featurePinned = true }}
 {{- /* A group whose switches the application reads from FEATURE_* only since a later release. An older image ignores the pin, and the operator would believe the switch is set. */}}
-{{- with index (dict "FILES" "6.4.0" "MESSAGES_GATEWAY" "6.5.0") (upper (index (splitn "." 2 $key) "_0")) }}
+{{- with index (dict "FILES" "6.4.0" "MESSAGES_GATEWAY" "6.4.2") (upper (index (splitn "." 2 $key) "_0")) }}
 {{- include "synaplan.requireMinImage" (dict "ctx" $ "what" (printf "featurePins.%s" $key) "min" . "why" (printf ", the first release that reads %s" $envName) "leave" "leave that key out of featurePins") }}
 {{- end }}
 {{- end }}
@@ -836,6 +841,9 @@ feature pins (null = not emitted). Shared by every role through synaplan.env.
        on a normal render. */}}
 {{- if $featurePinned }}
 {{- include "synaplan.requireMinImage" (dict "ctx" . "what" "features.* / featurePins" "min" "5.0.0" "why" "; an older image ignores them" "leave" "leave them unset") }}
+{{- end }}
+{{- if kindIs "bool" $features.cloudFiles }}
+{{- include "synaplan.requireMinImage" (dict "ctx" . "what" "features.cloudFiles" "min" "5.6.2" "why" ", the first release that reads CLOUD_FILES_ENABLED") }}
 {{- end }}
 {{- with .Values.qdrant.url }}
 # Qdrant (memories, vector search)
@@ -1001,21 +1009,24 @@ The group list is ConfigEnvOverride::OVERRIDABLE_GROUPS of metadist/synaplan.
 {{- else if not (kindIs "map" $secrets) }}
 {{- fail "settingSecrets must be a map of BCONFIG name to {name, key} (an existing Secret)" }}
 {{- end }}
-{{- $groups := list "ACCESS" "AGENTS" "BILLING" "BRANDING" "BUNDLE" "CHAT" "CHAT_ARTIFACTS" "CHAT_WELCOME" "COMPUTE" "CONVERSATION_SUMMARY" "DESKTOP_AGENT" "DIGEST" "DOCUMENT_TOOLS" "DROPBOX" "EGRESS" "IAM" "M365" "MARKETING_NEWS" "MCP" "MEDIA" "MESSAGES_GATEWAY" "MOBILE" "MODULES" "MULTITASK" "PLATFORM_LINKS" "PROGRESS_NARRATION" "PROJECTS" "QDRANT_SEARCH" "SAVEDTASKS" "SEARCH" "SIGNUP" "SYSTEM_FLAGS" "TOOLS" "USAGE_TAXIMETER" "WORKFLOWS" }}
+{{- $groups := list "ACCESS" "AGENTS" "BILLING" "BRANDING" "BUNDLE" "CHAT" "CHAT_ARTIFACTS" "CHAT_WELCOME" "CLOUD_FILES" "COMPUTE" "CONVERSATION_SUMMARY" "DESKTOP_AGENT" "DIGEST" "DOCUMENT_TOOLS" "DROPBOX" "EGRESS" "IAM" "M365" "MARKETING_NEWS" "MCP" "MEDIA" "MESSAGES_GATEWAY" "MOBILE" "MODULES" "MULTITASK" "PLATFORM_LINKS" "PROGRESS_NARRATION" "PROJECTS" "QDRANT_SEARCH" "SAVEDTASKS" "SEARCH" "SIGNUP" "SYSTEM_FLAGS" "TOOLS" "USAGE_TAXIMETER" "WORKFLOWS" }}
 {{- /* Group -> the first release that reads its CONFIG_* variables, for a group that joined after 6.1.0. This is the one place that holds the number. */}}
 {{- /* SYSTEM_FLAGS: the application pins the group since 6.1.0. The chart holds it at the first release that reads the cost budget gate (SYSTEM_FLAGS.COST_BUDGET_GATE_ENABLED) from the stored switch. An older image decides the gate from COST_BUDGET_GATE_ENABLED alone and would ignore the pin without a word. */}}
-{{- $groupSince := dict "BILLING" "6.3.0" "MESSAGES_GATEWAY" "6.5.0" "PROJECTS" "6.4.0" "SYSTEM_FLAGS" "6.3.0" }}
+{{- $groupSince := dict "BILLING" "6.3.0" "CLOUD_FILES" "6.5.0" "MESSAGES_GATEWAY" "6.4.2" "PROJECTS" "6.4.0" "SYSTEM_FLAGS" "6.3.0" }}
 {{- /* Group -> the reason in the failure, for a group that is held for one key. Any other group says that its release is the first to read CONFIG_<GROUP>_*. */}}
 {{- $groupWhy := dict "SYSTEM_FLAGS" ", the first release that reads the cost budget gate from the stored switch" }}
 {{- /* Keys the application stores encrypted, or that are bookkeeping. A CONFIG_ pin is returned as plaintext and then decrypted, so it can never work. */}}
 {{- $excluded := list "M365.CLIENT_SECRET" "DROPBOX.APP_SECRET" "DIGEST.CURSOR" }}
 {{- /* Switches the application reads from one variable of their own and never from CONFIG_*: one switch has one name. Key -> where it is set in this chart. */}}
-{{- $named := dict "PROJECTS.ENABLED" "PROJECTS_ENABLED under env (1, admins or 0)" "PROJECTS.BOARD_ENABLED" "PROJECTS_BOARD_ENABLED under env (1, admins or 0)" }}
+{{- $named := dict "CLOUD_FILES.ENABLED" "features.cloudFiles (true or false)" "PROJECTS.ENABLED" "PROJECTS_ENABLED under env (1, paid, admins or 0)" }}
+{{- range list "BOARD_ENABLED" "CALENDAR_FEED_ENABLED" "EXPORT_ENABLED" "SHARING_ENABLED" }}
+{{- $_ := set $named (printf "PROJECTS.%s" .) (printf "PROJECTS_%s under env (1, paid, admins or 0)" .) }}
+{{- end }}
 {{- range list "ENABLED" "ALLOW_OPERATOR_KEY" "MCP_TOOLS_ENABLED" "MCP_TOOLS_WITH_CLIENT_TOOLS" "CONTEXT_INJECTION_ENABLED" "BUDGET_NOTICE_ENABLED" "SESSION_SUMMARY_ENABLED" }}
 {{- $_ := set $named (printf "MESSAGES_GATEWAY.%s" .) (printf "featurePins.\"MESSAGES_GATEWAY.%s\" (true or false)" .) }}
 {{- end }}
 {{- /* BCONFIG name behind each features.* pin. A bool there already emits FEATURE_* (or REGISTRATION_ENABLED / GUEST_CHAT_ENABLED), which wins over CONFIG_*. */}}
-{{- $featureKeys := dict "groups" "IAM.GROUPS_ENABLED" "sharing" "IAM.SHARING_ENABLED" "userSearch" "IAM.USER_SEARCH_ENABLED" "directorySync" "IAM.DIRECTORY_SYNC_ENABLED" "groupPolicies" "IAM.GROUP_POLICIES_ENABLED" "agents" "AGENTS.ENABLED" "workflows" "WORKFLOWS.BUILDER_ENABLED" "tools" "TOOLS.REGISTRY_ENABLED" "toolApprovals" "TOOLS.APPROVALS_ENABLED" "customHttpTools" "TOOLS.CUSTOM_HTTP_ENABLED" "documentTools" "DOCUMENT_TOOLS.ENABLED" "desktopAgent" "DESKTOP_AGENT.ENABLED" "platformLinks" "PLATFORM_LINKS.ENABLED" "urlFetch" "MULTITASK.URL_FETCH_ENABLED" "compute" "COMPUTE.ENABLED" "freeApi" "FREEAPI.ENABLED" "registration" "ACCESS.REGISTRATION_ENABLED" "guestChat" "ACCESS.GUEST_CHAT_ENABLED" }}
+{{- $featureKeys := dict "groups" "IAM.GROUPS_ENABLED" "sharing" "IAM.SHARING_ENABLED" "userSearch" "IAM.USER_SEARCH_ENABLED" "directorySync" "IAM.DIRECTORY_SYNC_ENABLED" "groupPolicies" "IAM.GROUP_POLICIES_ENABLED" "agents" "AGENTS.ENABLED" "workflows" "WORKFLOWS.BUILDER_ENABLED" "tools" "TOOLS.REGISTRY_ENABLED" "toolApprovals" "TOOLS.APPROVALS_ENABLED" "customHttpTools" "TOOLS.CUSTOM_HTTP_ENABLED" "documentTools" "DOCUMENT_TOOLS.ENABLED" "desktopAgent" "DESKTOP_AGENT.ENABLED" "platformLinks" "PLATFORM_LINKS.ENABLED" "cloudFiles" "CLOUD_FILES.ENABLED" "urlFetch" "MULTITASK.URL_FETCH_ENABLED" "compute" "COMPUTE.ENABLED" "freeApi" "FREEAPI.ENABLED" "registration" "ACCESS.REGISTRATION_ENABLED" "guestChat" "ACCESS.GUEST_CHAT_ENABLED" }}
 {{- $pinned := list }}
 {{- range $key, $value := (.Values.features | default dict) }}
 {{- if kindIs "bool" $value }}

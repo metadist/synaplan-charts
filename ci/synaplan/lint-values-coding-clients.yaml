@@ -1,11 +1,11 @@
 # An install that offers coding clients (Claude Code and others) the gateway
 # on POST /v1/messages, set from values alone: the on/off switches as
-# featurePins, every other setting as settings. Needs synaplan >= 6.5.0.
+# featurePins, every other setting as settings. Needs synaplan >= 6.4.2.
 appSecret: lint
 database:
   password: lint
 image:
-  tag: "6.5.0"
+  tag: "6.4.2"
 publicUrl: https://synaplan.example.test
 featurePins:
   MESSAGES_GATEWAY.ENABLED: true
