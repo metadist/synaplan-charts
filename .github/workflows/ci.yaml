@@ -136,8 +136,19 @@ jobs:
     needs: [discover-charts, lint-and-package, helm-docs-check, test-deployment, install-checks]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     strategy:
+      # One chart failing must not cancel the others: GHCR can reject a
+      # concurrent manifest PUT, and a cancelled sibling leaves that chart
+      # unpublished for this commit.
+      fail-fast: false
       matrix:
         chart: ${{ fromJson(needs.discover-charts.outputs.charts) }}
+    # Several merges can land on main within a minute. Their CI runs then
+    # finish together and push the same GHCR package at once, which GHCR
+    # answers with 400 on the manifest PUT. Serialize per chart; different
+    # charts still publish in parallel.
+    concurrency:
+      group: ghcr-publish-${{ matrix.chart }}
+      cancel-in-progress: false
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -179,13 +190,29 @@ jobs:
           echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u ${{ github.actor }} --password-stdin
 
       - name: Push development chart to GHCR
+        env:
+          DEV_VERSION: ${{ steps.dev-version.outputs.dev_version }}
+          CHART: ${{ matrix.chart }}
         run: |
-          DEV_VERSION=${{ steps.dev-version.outputs.dev_version }}
+          CHART_TGZ="${CHART}-${DEV_VERSION}.tgz"
+          DEST="oci://ghcr.io/${{ github.repository }}"
 
-          # Push to GHCR
-          helm push ${{ matrix.chart }}-${DEV_VERSION}.tgz oci://ghcr.io/${{ github.repository }}
-
-          echo "✅ Development chart pushed to ghcr.io/${{ github.repository }}/${{ matrix.chart }}:$DEV_VERSION"
+          # GHCR occasionally returns 400 on the manifest PUT when another
+          # push of the same package is in flight, or when the tag is not
+          # readable yet. The same .tgz is safe to send again.
+          for attempt in 1 2 3 4 5; do
+            if helm push "$CHART_TGZ" "$DEST"; then
+              echo "✅ Development chart pushed to ghcr.io/${{ github.repository }}/${CHART}:${DEV_VERSION}"
+              exit 0
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              echo "::error::helm push of ${CHART} ${DEV_VERSION} failed after 5 attempts"
+              exit 1
+            fi
+            delay=$((attempt * 5))
+            echo "helm push failed (attempt ${attempt}/5); retrying in ${delay}s"
+            sleep "$delay"
+          done
 
   release:
     name: Release Charts to GHCR
@@ -246,14 +273,26 @@ jobs:
           echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u ${{ github.actor }} --password-stdin
 
       - name: Push chart to GHCR
+        env:
+          CHART_NAME: ${{ steps.extract.outputs.chart_name }}
+          VERSION: ${{ steps.extract.outputs.version }}
         run: |
-          CHART_NAME=${{ steps.extract.outputs.chart_name }}
-          VERSION=${{ steps.extract.outputs.version }}
+          CHART_TGZ="${CHART_NAME}-${VERSION}.tgz"
+          DEST="oci://ghcr.io/${{ github.repository }}"
 
-          # Push to GHCR
-          helm push ${CHART_NAME}-${VERSION}.tgz oci://ghcr.io/${{ github.repository }}
-
-          echo "✅ Chart pushed to ghcr.io/${{ github.repository }}/$CHART_NAME:$VERSION"
+          for attempt in 1 2 3 4 5; do
+            if helm push "$CHART_TGZ" "$DEST"; then
+              echo "✅ Chart pushed to ghcr.io/${{ github.repository }}/${CHART_NAME}:${VERSION}"
+              exit 0
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              echo "::error::helm push of ${CHART_NAME} ${VERSION} failed after 5 attempts"
+              exit 1
+            fi
+            delay=$((attempt * 5))
+            echo "helm push failed (attempt ${attempt}/5); retrying in ${delay}s"
+            sleep "$delay"
+          done
 
   install-checks:
     name: Install Checks
