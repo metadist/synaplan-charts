@@ -1,6 +1,6 @@
 # synaplan
 
-![Version: 0.14.0](https://img.shields.io/badge/Version-0.14.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 6.4.1](https://img.shields.io/badge/AppVersion-6.4.1-informational?style=flat-square)
+![Version: 0.14.0](https://img.shields.io/badge/Version-0.14.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 6.4.3](https://img.shields.io/badge/AppVersion-6.4.3-informational?style=flat-square)
 
 Synaplan - AI-powered document analysis and planning platform
 
@@ -35,7 +35,7 @@ helm install synaplan ./charts/synaplan
 
 ### Which Synaplan it runs
 
-The chart runs Synaplan 6.4.1, its `appVersion`,
+The chart runs Synaplan 6.4.3, its `appVersion`,
 unless `image.tag` names another release.
 
 ### Upgrading
