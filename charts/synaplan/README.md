@@ -151,7 +151,7 @@ Any other flag the application pins from the environment goes into
 `MULTITASK.MCP_FETCH_ENABLED`, `MODULES.GATE_TIKA`, …); the chart derives the
 `FEATURE_*` variable the same way the application does. Two groups are read
 from a later release, and a key of theirs fails the render below it: `FILES`
-from 6.4.0 and `MESSAGES_GATEWAY` from 6.5.0.
+from 6.4.0 and `MESSAGES_GATEWAY` from 6.4.2.
 
 Every variable of the application, with what it does and the value that sets
 it, is in
@@ -377,9 +377,11 @@ paired MCP server — are in
 A boolean that `features.*`, `featurePins` or `signup.*` already pins must not
 be repeated under `settings`. That pin wins, and the render fails on the
 duplicate. A switch that has a variable of its own is refused too, and the
-failure names where it is set: `PROJECTS.ENABLED` and `PROJECTS.BOARD_ENABLED`
-are `PROJECTS_ENABLED` and `PROJECTS_BOARD_ENABLED` under `env`, and the on/off
-switches of `MESSAGES_GATEWAY` are `featurePins`.
+failure names where it is set: the five on/off switches of `PROJECTS` are
+variables under `env` (`PROJECTS_ENABLED`, `PROJECTS_BOARD_ENABLED`,
+`PROJECTS_CALENDAR_FEED_ENABLED`, `PROJECTS_EXPORT_ENABLED`,
+`PROJECTS_SHARING_ENABLED`), `CLOUD_FILES.ENABLED` is `features.cloudFiles`,
+and the on/off switches of `MESSAGES_GATEWAY` are `featurePins`.
 
 The groups the chart accepts are the groups the application reads from
 `CONFIG_*`. A key of any other group fails the render.
@@ -394,9 +396,28 @@ An older prerelease such as `6.0.0-alpine` fails too. A prerelease of 6.1.0 or
 newer (`6.1.0-rc.1`) is accepted. A tag that is not a complete semver skips
 that check. A group that joined later fails the render below its own release:
 `BILLING` and `SYSTEM_FLAGS` below 6.3.0, `PROJECTS` below 6.4.0,
-`MESSAGES_GATEWAY` below 6.5.0.
+`MESSAGES_GATEWAY` below 6.4.2, `CLOUD_FILES` below 6.5.0.
 
-### Coding clients (synaplan >= 6.5.0)
+### Files of a linked cloud
+
+The file apps for Nextcloud, OpenCloud and ownCloud.online show which of a
+person's cloud files Synaplan can search, and let people watch a file or a
+folder. One switch covers both. The application has it off before 6.5.0 and on
+from 6.5.0; `features.cloudFiles` pins it. The two limits are read from 6.5.0,
+and these are their defaults:
+
+```yaml
+features:
+  cloudFiles: true
+settings:
+  "CLOUD_FILES.WATCHES_PER_PERSON": 20
+  "CLOUD_FILES.WATCHES_PER_INSTANCE": 1000
+```
+
+`WATCHES_PER_INSTANCE` counts everybody of one linked cloud together. The
+scheduler and the worker have to run, or a watched file waits.
+
+### Coding clients (synaplan >= 6.4.2)
 
 Claude Code and other coding clients connect to the application's
 Anthropic-compatible endpoint, `POST /v1/messages`. The gateway is off until an
@@ -405,7 +426,7 @@ on/off switches are `featurePins`, every other setting is `settings`.
 
 ```yaml
 image:
-  tag: "6.5.0"
+  tag: "6.4.2"
 featurePins:
   MESSAGES_GATEWAY.ENABLED: true
   MESSAGES_GATEWAY.ALLOW_OPERATOR_KEY: false
@@ -840,6 +861,7 @@ openDesk, is the [Helmfile](../../helmfile/).
 | extraInitScripts | object | `{}` |  |
 | featurePins | object | `{}` |  |
 | features.agents | bool | `nil` | FEATURE_AGENTS_ENABLED (AI assistant builder) |
+| features.cloudFiles | bool | `nil` | CLOUD_FILES_ENABLED (files of a linked cloud: which ones Synaplan can search, and the files and folders it watches; synaplan >= 5.6.2). null = the stored switch, which is off before 6.5.0 and on from 6.5.0 unless an administrator changed it. |
 | features.compute | bool | `nil` | FEATURE_COMPUTE_ENABLED (installation kill switch for compute) |
 | features.customHttpTools | bool | `nil` | FEATURE_TOOLS_CUSTOM_HTTP_ENABLED (user-declared HTTP / OpenAPI tools, outbound calls) |
 | features.desktopAgent | bool | `nil` | FEATURE_DESKTOP_AGENT_ENABLED (desktop client pairing) |

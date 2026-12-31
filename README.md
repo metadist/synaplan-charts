@@ -126,7 +126,7 @@ Any other flag the application reads as `FEATURE_<GROUP>_<SETTING>` goes in
 `featurePins`, keyed by the BCONFIG name (`COMPUTE.EGRESS_ENABLED`,
 `MULTITASK.MCP_FETCH_ENABLED`, `MODULES.GATE_TIKA`). Do not also set those
 variables in `env`. The render fails on a duplicate. `FILES.*` needs Synaplan
-6.4.0 and `MESSAGES_GATEWAY.*` needs 6.5.0; the render fails below.
+6.4.0 and `MESSAGES_GATEWAY.*` needs 6.4.2; the render fails below.
 
 Who can create an account, the human check, and the ingress address are
 `signup`, `humanCheck`, `social` and `trustedProxies` on the synaplan chart
@@ -202,9 +202,9 @@ release reads them, so the check only meets an `image.tag` that pins an older
 one. `6.0.0-alpine` fails. `6.1.0-rc.1` is accepted. A tag that is not a complete
 semver skips that check. A group that joined later fails below its own
 release: `BILLING` and `SYSTEM_FLAGS` below 6.3.0, `PROJECTS` below 6.4.0,
-`MESSAGES_GATEWAY` below 6.5.0.
+`MESSAGES_GATEWAY` below 6.4.2, `CLOUD_FILES` below 6.5.0.
 
-Coding clients (Claude Code and others, Synaplan 6.5.0 or newer) are set up
+Coding clients (Claude Code and others, Synaplan 6.4.2 or newer) are set up
 the same way. The gateway is off until it is switched on:
 
 ```yaml
