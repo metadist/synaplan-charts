@@ -149,6 +149,9 @@ jobs:
     concurrency:
       group: ghcr-publish-${{ matrix.chart }}
       cancel-in-progress: false
+      # Default queue is single: a third overlapping run cancels the pending
+      # publish. Keep every waiting main commit until its chart is pushed.
+      queue: max
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
