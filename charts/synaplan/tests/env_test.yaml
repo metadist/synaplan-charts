@@ -186,6 +186,43 @@ tests:
             value: http://synaplan:80
           count: 1
 
+  - it: sends no discovery address of the editor unless one is set
+    template: deployment.yaml
+    set:
+      office:
+        publicUrl: https://office.example.org
+        wopiUrl: http://synaplan:80
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OFFICE_DISCOVERY_URL
+          any: true
+
+  - it: sends the discovery address of the editor with the editor
+    template: deployment.yaml
+    set:
+      office:
+        publicUrl: https://office.example.org
+        wopiUrl: http://synaplan:80
+        discoveryUrl: http://collabora.office.svc.cluster.local:9980
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OFFICE_DISCOVERY_URL
+            value: http://collabora.office.svc.cluster.local:9980
+          count: 1
+
+  - it: refuses a discovery address without the editor
+    template: deployment.yaml
+    set:
+      office:
+        discoveryUrl: http://collabora.office.svc.cluster.local:9980
+    asserts:
+      - failedTemplate:
+          errorPattern: "office.discoveryUrl is set without the editor"
+
   - it: leaves the vectors of uploaded files in MariaDB
     template: deployment.yaml
     set:

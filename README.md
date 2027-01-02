@@ -50,8 +50,7 @@ Word, Excel, and PowerPoint thumbnails, PDF export, preview, and combine need
 chart does not deploy Collabora. Set `office.convertUrl` to CODE you already
 run (openDesk, Nextcloud, OpenCloud, another namespace). The chart emits
 `OFFICE_CONVERT_URL` and `OFFICE_CONVERT_TIMEOUT_MS` on the web, worker, and
-scheduler pods. The editor stays off until `office.publicUrl` and
-`office.wopiUrl` are both set.
+scheduler pods.
 
 Convert-to is server-to-server. Collabora does not see Synaplan users.
 
@@ -60,6 +59,21 @@ office:
   convertUrl: http://collabora.office.svc.cluster.local:9980
   convertTimeoutMs: 60000
 ```
+
+**Edit document** (Word, Excel and PowerPoint files open in Collabora inside
+Synaplan) is two more values. It stays off until both are set, and the
+button appears by itself once they are:
+
+```yaml
+office:
+  publicUrl: https://office.example.com                 # the editor, as browsers reach it
+  wopiUrl: http://synaplan.synaplan.svc.cluster.local   # Synaplan, as Collabora reaches it
+  discoveryUrl: ""                                      # only if the pods cannot reach publicUrl
+```
+
+The cluster's Collabora has to allow `wopiUrl` as a place documents come
+from, and Synaplan's public address as a page that may show the editor:
+[the editor with a Collabora you already run](docs/collabora-office-engine.md#the-editor-with-a-collabora-you-already-run).
 
 Integrator notes (identity, `net.post_allow`, the CODE healthcheck):
 [docs/collabora-office-engine.md](docs/collabora-office-engine.md).
@@ -75,7 +89,7 @@ An empty URL turns a neighbour off. There is no second `enabled` flag for these:
 | `triton.url` | `""` |
 | `qdrant.url` | `""` (memories and Qdrant search stay off; the chart does not deploy Qdrant) |
 | `office.convertUrl` | `""` |
-| `office.publicUrl` and `office.wopiUrl` | both `""`. One of the pair alone fails the render |
+| `office.publicUrl` and `office.wopiUrl` | both `""`. One of the pair alone fails the render. `office.discoveryUrl` is optional and needs the pair |
 | `compute.url` plus `compute.tokenSecretRef` | URL empty, or the token Secret is absent |
 | `tika.enabled` | `false` |
 | `tts.enabled` | `false` |

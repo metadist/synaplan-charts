@@ -879,11 +879,15 @@ feature pins (null = not emitted). Shared by every role through synaplan.env.
 {{- end }}
 {{- $officePublic := .Values.office.publicUrl | default "" | toString | trim }}
 {{- $officeWopi := .Values.office.wopiUrl | default "" | toString | trim }}
+{{- $officeDiscovery := .Values.office.discoveryUrl | default "" | toString | trim }}
 {{- if and (eq $officePublic "") (ne $officeWopi "") }}
 {{- fail "office.wopiUrl is set without office.publicUrl. Set both, or neither. The editor stays off until both are set." }}
 {{- end }}
 {{- if and (ne $officePublic "") (eq $officeWopi "") }}
 {{- fail "office.publicUrl is set without office.wopiUrl. Set both, or neither. The editor stays off until both are set." }}
+{{- end }}
+{{- if and (ne $officeDiscovery "") (eq $officePublic "") }}
+{{- fail "office.discoveryUrl is set without the editor. It only says where the backend reads the editor's description. Set office.publicUrl and office.wopiUrl as well, or leave it empty." }}
 {{- end }}
 {{- if and (ne $officePublic "") (ne $officeWopi "") }}
 # Office editor (WOPI). Collabora loads publicUrl; it calls Synaplan at wopiUrl.
@@ -891,6 +895,12 @@ feature pins (null = not emitted). Shared by every role through synaplan.env.
   value: {{ $officePublic | quote }}
 - name: OFFICE_WOPI_URL
   value: {{ $officeWopi | quote }}
+{{- with $officeDiscovery }}
+# Where the backend reads the editor's description, when the pods cannot
+# reach publicUrl. An image without the variable ignores it.
+- name: OFFICE_DISCOVERY_URL
+  value: {{ . | quote }}
+{{- end }}
 {{- end }}
 {{- with .Values.compute.url }}
 # Secure compute sidecar

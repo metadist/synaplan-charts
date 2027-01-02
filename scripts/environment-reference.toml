@@ -39,6 +39,7 @@ OFFICE_CONVERT_URL = "`office.convertUrl`"
 OFFICE_CONVERT_TIMEOUT_MS = "`office.convertTimeoutMs`"
 OFFICE_PUBLIC_URL = "`office.publicUrl`"
 OFFICE_WOPI_URL = "`office.wopiUrl`"
+OFFICE_DISCOVERY_URL = "`office.discoveryUrl`"
 COMPUTE_URL = "`compute.url`"
 COMPUTE_TOKEN = "`compute.tokenSecretRef` (key `compute-token`)"
 SYNAPLAN_TTS_URL = "`tts.enabled: true` points it at the chart's TTS Service"
@@ -178,6 +179,12 @@ names = ["FILES", "FREEAPI"]
 "SYSTEM_FLAGS.SMART_RATE_LIMITING_ENABLED" = "seeded by older releases; the code no longer reads it"
 "SYSTEM_FLAGS.RATE_LIMITING_DEBUG_MODE" = "seeded by older releases; the code no longer reads it"
 
+# A name the application's docs write like a stored setting and that is none.
+[hidden]
+names = [
+  "AGENTS.md", # the instruction file of a coding project (docs/KILO_CODE.md)
+]
+
 # An optional module whose English name the application does not carry.
 [module_names]
 cloud_files = "Cloud files"
@@ -225,6 +232,7 @@ OFFICE_CONVERT_URL = "Address of a Collabora CODE server that converts office fi
 OFFICE_CONVERT_TIMEOUT_MS = "Longest wait for one conversion, in milliseconds."
 OFFICE_PUBLIC_URL = "Office editor (WOPI): the address the browser loads Collabora from. Empty hides \"Open in editor\". Set it together with `OFFICE_WOPI_URL`; one of the pair alone fails the render."
 OFFICE_WOPI_URL = "Office editor (WOPI): the address at which Collabora calls Synaplan back. Set it together with `OFFICE_PUBLIC_URL`."
+OFFICE_DISCOVERY_URL = "Office editor (WOPI): where the backend reads the editor's description (`/hosting/discovery`). Empty: `OFFICE_PUBLIC_URL`. Set it to Collabora's in-cluster address when the pods cannot reach the public one. Needs the editor pair; alone it fails the render."
 COMPUTE_URL = "Address of the secure compute sidecar, which runs the programs of file work. Empty or `disabled` hides file work. Never publish the sidecar's port."
 COMPUTE_TOKEN = "Token the application presents to the compute sidecar. Without it file work stays off."
 C2PA_SIGNER_URL = "Address of the content credentials signer. Empty: generated media are not signed."

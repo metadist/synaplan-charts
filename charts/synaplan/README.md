@@ -111,8 +111,12 @@ cluster or to an existing instance; the chart emits `OFFICE_CONVERT_URL` and
 
 The editor stays off while `office.publicUrl` and `office.wopiUrl` are both
 empty. Setting only one fails the render. When both are set they become
-`OFFICE_PUBLIC_URL` and `OFFICE_WOPI_URL`. openDesk's Collabora must allow
-`wopiUrl` as a WOPI host. Previews do not need them.
+`OFFICE_PUBLIC_URL` and `OFFICE_WOPI_URL`, and **Edit document** appears in
+the app by itself. The cluster's Collabora must allow `wopiUrl` as a WOPI
+host. Previews do not need them. `office.discoveryUrl`
+(`OFFICE_DISCOVERY_URL`) is for a cluster whose pods cannot reach
+`publicUrl`: the in-cluster address of the same Collabora. It needs the
+pair.
 
 Convert-to never receives a Synaplan user id. Integrator README — AI features,
 identity, 403 / `net.post_allow`, CODE 25.04 healthcheck, future sidecar
@@ -935,6 +939,7 @@ openDesk, is the [Helmfile](../../helmfile/).
 | nodeSelector | object | `{}` |  |
 | office.convertTimeoutMs | int | `60000` | Convert timeout in milliseconds. Only emitted when convertUrl is set. |
 | office.convertUrl | string | `""` | Convert-to base URL (e.g. http://collabora.office.svc.cluster.local:9980). Empty = off. Previews and PDF export do not need the editor URLs. |
+| office.discoveryUrl | string | `""` | Where the backend reads the editor's description, /hosting/discovery (OFFICE_DISCOVERY_URL). Empty = publicUrl. Set it to Collabora's Service (e.g. http://collabora.office.svc.cluster.local:9980) when the pods cannot reach publicUrl. Needs publicUrl and wopiUrl. |
 | office.publicUrl | string | `""` | Browser URL of Collabora (OFFICE_PUBLIC_URL). Set with wopiUrl, or leave both empty. One of the pair alone fails the render. openDesk's Collabora must allow wopiUrl as a WOPI host. |
 | office.wopiUrl | string | `""` | URL Collabora uses to call Synaplan (OFFICE_WOPI_URL), e.g. http://synaplan:80. Set with publicUrl, or leave both empty. One of the pair alone fails the render. |
 | oidc.accessPolicy.allowUserProvisioning | bool | `nil` | Create an account on the first SSO sign-in (OIDC_ALLOW_USER_PROVISIONING). false = only people who signed in through SSO before. null = application default (true). |
