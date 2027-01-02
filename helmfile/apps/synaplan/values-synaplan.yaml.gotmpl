@@ -129,6 +129,9 @@ tika:
 {{- $officePublic := $t.office.publicUrl | default "" }}
 {{- $officeWopi := $t.office.wopiUrl | default "" }}
 {{- $officeDiscovery := $t.office.discoveryUrl | default "" }}
+{{- if and $officeDiscovery (not (and $officePublic $officeWopi)) }}
+{{- fail "technical.synaplan.office.discoveryUrl is set without the editor: set publicUrl and wopiUrl as well, or leave it empty. Previews never read it." }}
+{{- end }}
 {{- if or $officeConvert $officePublic $officeWopi }}
 office:
   {{- with $officeConvert }}
