@@ -259,6 +259,8 @@ office:
   publicUrl: ""
   # -- URL Collabora uses to call Synaplan (OFFICE_WOPI_URL), e.g. http://synaplan:80. Set with publicUrl, or leave both empty. One of the pair alone fails the render.
   wopiUrl: ""
+  # -- Where the backend reads the editor's description, /hosting/discovery (OFFICE_DISCOVERY_URL). Empty = publicUrl. Set it to Collabora's Service (e.g. http://collabora.office.svc.cluster.local:9980) when the pods cannot reach publicUrl. Needs publicUrl and wopiUrl.
+  discoveryUrl: ""
 
 # Secure compute sidecar (short Python / Node file work in chat). The chart
 # does not deploy the sidecar. Both values are needed; features.compute can

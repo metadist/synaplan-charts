@@ -85,6 +85,48 @@ in-cluster Synaplan Service Collabora can call (`http://synaplan:80`). That
 host has to be allowed on openDesk's Collabora. The chart does not change
 openDesk's Collabora.
 
+### The editor with a Collabora you already run
+
+A cluster that has Collabora (openDesk, beside Nextcloud or OpenCloud, or a
+namespace of its own) needs three values in this chart and one change on
+that Collabora. Nothing is installed on it.
+
+```yaml
+office:
+  # the address people's browsers already use for this Collabora
+  publicUrl: https://office.example.com
+  # Synaplan, as Collabora reaches it: its Service, or its public address
+  wopiUrl: http://synaplan.synaplan.svc.cluster.local
+  # optional, see below
+  discoveryUrl: ""
+```
+
+1. **Allow Synaplan on Collabora.** Collabora fetches documents only from
+   hosts on its list (WOPI hosts): the scheme, host and port of `wopiUrl`.
+   With the `collabora/code` image that is one more `aliasgroup` variable
+   beside the one the cloud already has
+   (`aliasgroup2: http://synaplan.synaplan.svc.cluster.local:80`); with
+   Collabora's own chart or a package it is `storage.wopi.alias_groups` in
+   `coolwsd.xml`, `mode="groups"`, one `<group>` per application.
+2. **Allow the frame.** Collabora decides which pages may show it in a
+   frame. It allows the host of `wopiUrl` by itself. When `wopiUrl` is an
+   in-cluster address, as above, name Synaplan's public address in
+   Collabora's `net.frame_ancestors` (one address; several names of one
+   domain as a pattern, `https://*.example.com`).
+3. **`discoveryUrl`, only when needed.** The backend reads the editor's
+   description from `publicUrl`. In a cluster whose pods cannot call their
+   own public address, set `discoveryUrl` to Collabora's Service
+   (`http://collabora.office.svc.cluster.local:9980`). The status row
+   "Office editor" under Admin → Settings → Features says whether the
+   backend reaches it.
+
+The editor and the converter may be two Collabora servers, also of
+different versions; `convertUrl` and `publicUrl` are asked each for itself.
+The editor and `OFFICE_DISCOVERY_URL` come with the Synaplan release after
+6.5.0; an older image ignores the three variables. The application's own
+guide, with the checks and a table for "the editor does not open":
+[Edit Office Files in the Browser](https://github.com/metadist/synaplan/blob/main/docs/OFFICE_EDITOR.md).
+
 When the editor is on, Synaplan is the WOPI host: `CheckFileInfo` sends
 `OwnerId`, `UserId`, `UserFriendlyName`, and a short-lived token scoped to **one
 file and one user**. Collabora still does not own those accounts.
