@@ -314,6 +314,7 @@ TAVILY_API_KEY = "Key of the web search provider Tavily. An administrator picks 
 EXA_API_KEY = "Key of the web search provider Exa."
 FIRECRAWL_API_KEY = "Key of the web search provider Firecrawl."
 SPECSTREAM_API_KEY = "Key of the web search provider SpecStream."
+TINYFISH_API_KEY = "Key of the web search provider TinySearch."
 PERPLEXITY_API_KEY = "Perplexity key, for web search and for Perplexity as a chat provider."
 JINA_API_KEY = "Key of the reranking provider Jina."
 COHERE_API_KEY = "Key of the reranking provider Cohere."
